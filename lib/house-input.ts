@@ -1,3 +1,5 @@
+import { approximatePoint } from "./map";
+import { areaNames, validLocation } from "./locations";
 import { genderLabels } from "./listings";
 import type { Database } from "../src/lib/database.types";
 
@@ -34,11 +36,36 @@ export function houseInput(form: FormData) {
         "Ilagay ang public phone sa international format, kasama ang + at country code.",
     };
 
+  const location = {
+    region: value(form, "region_code"),
+    province: value(form, "province_code"),
+    city: value(form, "city_code"),
+    barangay: value(form, "barangay_code"),
+  };
+  const hasCodes = Object.values(location).some(Boolean);
+  const hasLegacy = Boolean(value(form, "city") && value(form, "barangay"));
+  const canonical = areaNames(location);
+  const lat = value(form, "area_lat");
+  const lng = value(form, "area_lng");
+  const point = lat && lng ? approximatePoint(Number(lat), Number(lng)) : null;
+  if (
+    (hasCodes && !validLocation(location) && !hasLegacy) ||
+    ((lat || lng) && !point)
+  )
+    return { error: "Pakisuri ang lokasyon at approximate pin." };
+
   const fields = {
     slug: value(form, "slug").toLowerCase(),
     name: value(form, "name"),
-    city: value(form, "city"),
-    barangay: value(form, "barangay"),
+    city: canonical.city || value(form, "city"),
+    barangay: canonical.barangay || value(form, "barangay"),
+    region_code: canonical.region ? location.region : null,
+    province_code: canonical.province ? location.province : null,
+    city_code: canonical.city ? location.city : null,
+    barangay_code: canonical.barangay ? location.barangay : null,
+    area_lat: point?.lat ?? null,
+    area_lng: point?.lng ?? null,
+    inclusions: list(form, "inclusions"),
     landmark: value(form, "landmark"),
     school: value(form, "school"),
     gender_policy: gender as Tables["houses"]["Row"]["gender_policy"],
@@ -49,14 +76,9 @@ export function houseInput(form: FormData) {
     public_phone: phone || null,
   };
   if (
-    ![
-      fields.name,
-      fields.city,
-      fields.barangay,
-      fields.landmark,
-      fields.school,
-      fields.description,
-    ].every(Boolean) ||
+    ![fields.name, fields.city, fields.barangay, fields.description].every(
+      Boolean,
+    ) ||
     !Object.hasOwn(genderLabels, gender) ||
     !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(fields.slug) ||
     fields.slug.length > 100 ||
@@ -69,6 +91,7 @@ export function houseInput(form: FormData) {
     ].some((item) => item.length > 120) ||
     fields.description.length > 3000 ||
     value(form, "amenities").length > 2000 ||
+    value(form, "inclusions").length > 2000 ||
     value(form, "house_rules").length > 2500
   ) {
     return {

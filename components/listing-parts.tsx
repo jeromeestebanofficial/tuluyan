@@ -1,15 +1,16 @@
 "use client";
 
+import { Copy, useLanguage } from "./language";
 import { useState } from "react";
 import {
   BadgeCheck,
   BedDouble,
   Image as ImageIcon,
   LampFloor,
-} from "lucide-react";
+} from "./solar-icons";
 import Image from "next/image";
 import { formatDate, type Listing } from "../lib/listings";
-import { isStale } from "../lib/vacancy";
+import { isStale, vacancyLabel } from "../lib/vacancy";
 
 type Theme = Listing["theme"];
 
@@ -21,16 +22,22 @@ export function RoomPlaceholder({ theme }: { theme: Theme }) {
       <BedDouble className="room-bed" aria-hidden="true" strokeWidth={1.15} />
       <LampFloor className="room-lamp" aria-hidden="true" strokeWidth={1.15} />
       <span className="photo-label">
-        <ImageIcon size={13} aria-hidden="true" /> Photo placeholder
+        <ImageIcon size={13} aria-hidden="true" />{" "}
+        <Copy text={"Photo placeholder"} />
       </span>
     </div>
   );
 }
 
 export function VerifiedBadge({ demo = false }: { demo?: boolean }) {
+  const { t } = useLanguage();
   return (
-    <span className="pill verified" title={demo ? "Fictional demo visit" : "Admin visited in person"}>
-      <BadgeCheck size={15} aria-hidden="true" /> {demo ? "Demo verified" : "Verified"}
+    <span
+      className="pill verified"
+      title={t(demo ? "Fictional demo visit" : "Admin visited in person")}
+    >
+      <BadgeCheck size={15} aria-hidden="true" />{" "}
+      {demo ? <Copy text={"Demo verified"} /> : "Verified"}
     </span>
   );
 }
@@ -72,13 +79,25 @@ export function Confirmation({
   return confirmed ? (
     <>
       <span>
-        Last confirmed <time dateTime={confirmed}>{formatDate(confirmed)}</time>
+        <Copy text={"Last confirmed"} />{" "}
+        <time dateTime={confirmed}>{formatDate(confirmed)}</time>
       </span>
       {isStale(confirmed, now) && (
-        <span className="pill due">Stale · Lagpas 45 araw</span>
+        <span className="pill due">
+          <Copy text={"Stale · Lagpas 45 araw"} />
+        </span>
       )}
     </>
   ) : (
-    <span>Wala pang kumpirmasyon</span>
+    <span>
+      <Copy text={"Wala pang kumpirmasyon"} />
+    </span>
   );
+}
+
+export function VacancyText({ count }: { count: number }) {
+  const { t } = useLanguage();
+  return count
+    ? t(`${count} bakanteng bed`, vacancyLabel(count))
+    : t(vacancyLabel(0));
 }

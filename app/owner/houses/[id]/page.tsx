@@ -1,3 +1,4 @@
+import { Copy } from "../../../../components/language";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -78,19 +79,21 @@ export default async function ManageHouse({
   return (
     <div className="shell inner-page owner-page">
       <Link href="/owner/" className="back-link">
-        ← Balik sa dashboard
+        <Copy text={"← Balik sa dashboard"} />
       </Link>
       <OwnerHeader title={house.name} />
       <div className="owner-dashboard-grid">
         <div className="grid min-w-0 content-start gap-5">
           <section className="panel section-panel">
-            <h2 className="mb-3">House details</h2>
+            <h2 className="mb-3">
+              <Copy text={"House details"} />
+            </h2>
             {house.is_published && !house.admin_hidden && (
               <Link
                 href={`/listings/${house.slug}/`}
                 className="text-link mb-3"
               >
-                Tingnan ang public listing
+                <Copy text={"Tingnan ang public listing"} />
               </Link>
             )}
             <HouseForm house={houseFields} />
@@ -99,7 +102,9 @@ export default async function ManageHouse({
             </div>
           </section>
           <section className="panel section-panel">
-            <h2>Photos</h2>
+            <h2>
+              <Copy text={"Photos"} />
+            </h2>
             <OwnerPhotoList
               houseId={house.id}
               photos={photos.sort(
@@ -113,7 +118,9 @@ export default async function ManageHouse({
           </section>
         </div>
         <section className="panel section-panel">
-          <h2>Rooms at beds</h2>
+          <h2>
+            <Copy text={"Rooms at beds"} />
+          </h2>
           <div className="grid gap-3 mt-3">
             {rooms
               .sort((a, b) => a.label.localeCompare(b.label))
@@ -130,7 +137,9 @@ export default async function ManageHouse({
                 />
               ))}
             <details className="owner-subpanel" open={rooms.length === 0}>
-              <summary>Magdagdag ng room</summary>
+              <summary>
+                <Copy text={"Magdagdag ng room"} />
+              </summary>
               <RoomForm houseId={house.id} />
             </details>
           </div>

@@ -4,13 +4,18 @@ import type { FormState } from "../../components/owner-form";
 import { demoStore, readDemoJson } from "../../lib/demo-store";
 
 const role = demoStore("tuluyan-demo-role", true);
+const applicant = demoStore("tuluyan-demo-applicant", true);
 const accounts = demoStore("tuluyan-demo-accounts");
 type Account = { email: string; salt: string; hash: string };
 
 export const useDemoRole = role.useValue;
 export const demoRole = role.read;
 
-export function setDemoRole(value: "owner" | "admin" | null) {
+export const useDemoApplicant = applicant.useValue;
+export const demoApplicant = applicant.read;
+
+export function setDemoRole(value: "owner" | "admin" | "tenant" | null) {
+  if (value !== "tenant") applicant.write(null);
   role.write(value);
 }
 
@@ -72,7 +77,10 @@ export async function authenticateDemo(
     ) {
       return { error: "Pakisuri ang demo email at password." };
     }
-    setDemoRole("owner");
+    if (form.get("next") === "bookings") {
+      applicant.write(email);
+      setDemoRole("tenant");
+    } else setDemoRole("owner");
     return { notice: "Naka-log in sa demo." };
   } catch {
     return {

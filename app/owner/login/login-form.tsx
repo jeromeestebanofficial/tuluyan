@@ -1,15 +1,34 @@
 "use client";
 
+import { Copy } from "../../../components/language";
 import { OwnerForm, SaveButton } from "../../../components/owner-form";
+import { bookingReturnPath } from "../../../lib/booking";
 import { useRouter } from "next/navigation";
 import { authenticateDemo } from "../demo-auth";
 import { authenticate } from "../auth-actions";
 
-export function LoginForm({ signup, demo = false, admin = false }: { signup: boolean; demo?: boolean; admin?: boolean }) {
+export function LoginForm({
+  signup,
+  demo = false,
+  next,
+  listing,
+  room,
+  bed,
+}: {
+  signup: boolean;
+  demo?: boolean;
+  next?: "admin" | "bookings";
+  listing?: string;
+  room?: string;
+  bed?: string;
+}) {
   const router = useRouter();
   const action: typeof authenticate = async (state, form) => {
     const result = await authenticateDemo(state, form);
-    if (result.notice) router.push("/owner/");
+    if (result.notice)
+      router.push(
+        next === "bookings" ? bookingReturnPath(listing, room, bed) : "/owner/",
+      );
     return result;
   };
   return (
@@ -21,9 +40,12 @@ export function LoginForm({ signup, demo = false, admin = false }: { signup: boo
             name="mode"
             value={signup ? "signup" : "login"}
           />
-          {admin && <input type="hidden" name="next" value="admin" />}
+          {next && <input type="hidden" name="next" value={next} />}
+          {listing && <input type="hidden" name="listing" value={listing} />}
+          {room && <input type="hidden" name="room" value={room} />}
+          {bed && <input type="hidden" name="bed" value={bed} />}
           <label>
-            Email
+            <Copy text={"Email"} />
             <input
               type="email"
               name="email"
@@ -33,18 +55,24 @@ export function LoginForm({ signup, demo = false, admin = false }: { signup: boo
             />
           </label>
           <label>
-            Password
+            <Copy text={"Password"} />
             <input
               type="password"
               name="password"
               required
               minLength={signup ? 8 : undefined}
               maxLength={256}
-              autoComplete={demo || signup ? "new-password" : "current-password"}
+              autoComplete={
+                demo || signup ? "new-password" : "current-password"
+              }
             />
           </label>
           <SaveButton pending={pending}>
-            {signup ? "Gumawa ng account" : "Mag-log in"}
+            {signup ? (
+              <Copy text={"Gumawa ng account"} />
+            ) : (
+              <Copy text={"Mag-log in"} />
+            )}
           </SaveButton>
         </>
       )}

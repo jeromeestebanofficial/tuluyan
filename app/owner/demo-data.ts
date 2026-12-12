@@ -1,74 +1,15 @@
 "use client";
 
-import { useMemo } from "react";
 import type { FormState } from "../../components/owner-form";
-import { demoOwner, demoRentals, type DemoData } from "../../lib/demo-rentals";
-import { demoStore, readDemoJson } from "../../lib/demo-store";
+import { demoOwner, type DemoData } from "../../lib/demo-rentals";
+import { current, save } from "./demo-records";
+export { useDemoRentals } from "./demo-records";
 import { bedInput, houseInput, roomInput } from "../../lib/house-input";
 import { planInput } from "../../lib/admin-input";
 import { demoRole } from "./demo-auth";
 import { billable, manilaDate, validDate } from "../../lib/rent";
 import { field, paymentInput, tenantInput } from "../../lib/rent-input";
 import { vacancyCandidate } from "../../lib/vacancy";
-
-const store = demoStore("tuluyan-demo-directory-v2");
-const legacy = demoStore("tuluyan-demo-rentals-v1");
-
-function parse(
-  raw: string | null,
-  today: string,
-  oldRaw: string | null,
-): DemoData {
-  const initial = demoRentals(today);
-  if (raw) return readDemoJson(raw, initial);
-  const old = readDemoJson<DemoData | null>(oldRaw, null);
-  if (!old) return initial;
-  return {
-    ...initial,
-    tenants: old.tenants,
-    payments: old.payments,
-    houses: initial.houses.map((house, index) => ({
-      ...house,
-      rooms: house.rooms.map((room, roomIndex) => {
-        const previous = old.houses[index]?.rooms[roomIndex];
-        return previous
-          ? {
-              ...room,
-              is_open: previous.is_open,
-              vacancy_confirmed_at: previous.vacancy_confirmed_at,
-              beds: room.beds.map((bed, bedIndex) => ({
-                ...bed,
-                is_available:
-                  previous.beds[bedIndex]?.is_available ?? bed.is_available,
-              })),
-            }
-          : room;
-      }),
-    })),
-  };
-}
-
-export function useDemoRentals(today: string) {
-  const raw = store.useValue();
-  const old = legacy.useValue();
-  return useMemo(() => parse(raw, today, old), [raw, today, old]);
-}
-
-function current() {
-  return parse(store.read(), manilaDate(), legacy.read());
-}
-
-function save(data: DemoData): FormState {
-  try {
-    store.write(JSON.stringify(data));
-    return { notice: "Na-save sa demo browser." };
-  } catch {
-    return {
-      error:
-        "Hindi ma-save sa browser ang demo records. Bawasan ang photos o i-check ang browser storage.",
-    };
-  }
-}
 
 const missing = { error: "Hindi makita ang demo record." };
 
@@ -233,6 +174,9 @@ export function saveDemoPhoto(
   url: string,
   alt: string,
   published: boolean,
+  panorama = false,
+  roomLabel = "",
+  hash: string | null = null,
 ) {
   const data = current();
   const house = data.houses.find((item) => item.id === houseId);
@@ -244,6 +188,9 @@ export function saveDemoPhoto(
     url,
     storage_path: null,
     alt_text: alt,
+    is_panorama: panorama,
+    room_label: roomLabel,
+    content_hash: hash,
     sort_order: house.photos.length,
     is_published: published,
     created_at: new Date().toISOString(),
@@ -410,4 +357,73 @@ export async function updateDemoRental(
     }
   }
   return save(data);
+}
+
+export function quickDemoPost(
+  id: string,
+  form: FormData,
+  details: {
+    rent: number;
+    capacity: number;
+    available: number;
+    room: string;
+    photos: import("../../lib/posting-types").DemoPostPhoto[];
+  },
+) {
+  const input = houseInput(form);
+  if (!input.fields) return { error: input.error };
+  const data = current();
+  const existing = data.houses.find((house) => house.id === id);
+  if (existing) return { slug: existing.slug };
+  const created_at = new Date().toISOString();
+  const owner_id = demoOwner.id;
+  const room_id = crypto.randomUUID();
+  const house: DemoData["houses"][number] = {
+    ...input.fields,
+    id,
+    owner_id,
+    created_at,
+    is_published: true,
+    vacancy_confirmed_on: null,
+    admin_visited_at: null,
+    admin_hidden: false,
+    rooms: [
+      {
+        id: room_id,
+        house_id: id,
+        owner_id,
+        created_at,
+        label: details.room,
+        is_open: true,
+        is_published: true,
+        vacancy_confirmed_at: created_at,
+        beds: Array.from({ length: details.capacity }, (_, index) => ({
+          id: crypto.randomUUID(),
+          owner_id,
+          room_id,
+          created_at,
+          label: `Bed ${index + 1}`,
+          monthly_rent_centavos: details.rent,
+          is_available: index < details.available,
+          is_published: true,
+        })),
+      },
+    ],
+    photos: details.photos.map((photo, index) => ({
+      id: photo.id,
+      owner_id,
+      house_id: id,
+      created_at,
+      url: photo.url,
+      alt_text: photo.alt,
+      content_hash: photo.hash,
+      is_panorama: photo.panorama,
+      room_label: photo.roomLabel,
+      storage_path: null,
+      sort_order: index,
+      is_published: true,
+    })),
+  };
+  const result = save({ ...data, houses: [...data.houses, house] });
+  return result.error ? { error: result.error } : { slug: house.slug };
 }

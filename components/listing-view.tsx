@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { trackRecent } from "./saved-listings";
 import { logDemoInquiry } from "../lib/demo-metrics";
 
 export function ListingView({ id, slug }: { id?: string; slug: string }) {
@@ -9,6 +10,7 @@ export function ListingView({ id, slug }: { id?: string; slug: string }) {
     const key = id ?? slug;
     if (tracked.current === key) return;
     tracked.current = key;
+    trackRecent(slug);
     if (!id) {
       logDemoInquiry("view");
       return;

@@ -1,3 +1,4 @@
+import { Copy } from "../../components/language";
 import Link from "next/link";
 import { signOut } from "./auth-actions";
 
@@ -10,11 +11,13 @@ export function OwnerHeader({
 }) {
   return (
     <div className="owner-heading">
-      <h1>{title}</h1>
+      <h1>
+        <Copy text={title} />
+      </h1>
       {!demo && (
         <form action={signOut}>
           <button className="button button-outline" type="submit">
-            Mag-log out
+            <Copy text={"Mag-log out"} />
           </button>
         </form>
       )}
@@ -29,10 +32,13 @@ export function OwnerNav() {
         Dashboard
       </Link>
       <Link className="button button-outline" href="/owner/tenants/">
-        Tenants at rent
+        <Copy text={"Tenants at rent"} />
       </Link>
       <Link className="button button-outline" href="/owner/stats/">
         Stats
+      </Link>
+      <Link className="button button-outline" href="/owner/bookings/">
+        <Copy text={"Mga booking request"} />
       </Link>
     </nav>
   );

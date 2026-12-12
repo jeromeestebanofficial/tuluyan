@@ -1,5 +1,6 @@
 "use client";
 
+import { Copy } from "../../../components/language";
 import {
   OwnerForm,
   SaveButton,
@@ -47,7 +48,7 @@ function TenantForm({
         <>
           <div className="owner-fields">
             <label>
-              Pangalan ng tenant
+              <Copy text={"Pangalan ng tenant"} />
               <input
                 name="display_name"
                 defaultValue={tenant?.display_name}
@@ -56,14 +57,14 @@ function TenantForm({
               />
             </label>
             <label>
-              House / room / bed
+              <Copy text={"House / room / bed"} />
               <select
                 name="bed_id"
                 required
                 defaultValue={tenant?.bed_id ?? ""}
               >
                 <option value="" disabled>
-                  Pumili ng bed
+                  <Copy text={"Pumili ng bed"} />
                 </option>
                 {beds.map((bed) => (
                   <option value={bed.id} key={bed.id}>
@@ -73,7 +74,7 @@ function TenantForm({
               </select>
             </label>
             <label>
-              Move-in date
+              <Copy text={"Move-in date"} />
               <input
                 name="move_in_on"
                 type="date"
@@ -98,7 +99,7 @@ function TenantForm({
               />
             </label>
             <label>
-              Due day bawat buwan
+              <Copy text={"Due day bawat buwan"} />
               <input
                 name="due_day"
                 type="number"
@@ -109,7 +110,7 @@ function TenantForm({
               />
             </label>
             <label>
-              Private phone (+63…)
+              <Copy text={"Private phone (+63…)"} />
               <input
                 name="phone"
                 type="tel"
@@ -118,7 +119,7 @@ function TenantForm({
               />
             </label>
             <label>
-              Private Messenger username
+              <Copy text={"Private Messenger username"} />
               <input
                 name="messenger_handle"
                 defaultValue={tenant?.messenger_handle ?? ""}
@@ -127,7 +128,7 @@ function TenantForm({
             </label>
           </div>
           <label>
-            Deposit at advance notes
+            <Copy text={"Deposit at advance notes"} />
             <textarea
               name="deposit_advance_notes"
               maxLength={2000}
@@ -136,7 +137,11 @@ function TenantForm({
             />
           </label>
           <SaveButton pending={pending}>
-            {tenant ? "I-save ang tenant" : "Magdagdag ng tenant"}
+            {tenant ? (
+              <Copy text={"I-save ang tenant"} />
+            ) : (
+              <Copy text={"Magdagdag ng tenant"} />
+            )}
           </SaveButton>
         </>
       )}
@@ -184,24 +189,37 @@ export function Tracker({
     <div className="owner-dashboard-grid">
       <div className="grid min-w-0 content-start gap-5">
         <section className="panel section-panel">
-          <h2>Rent ngayong buwan · {month}</h2>
+          <h2>
+            <Copy text={"Rent ngayong buwan ·"} /> {month}
+          </h2>
           <dl className="mt-3 grid grid-cols-2 gap-3">
             <div>
-              <dt>Collected</dt>
+              <dt>
+                <Copy text={"Collected"} />
+              </dt>
               <dd className="price">{formatCentavos(summary.collected)}</dd>
             </div>
             <div>
-              <dt>Expected</dt>
+              <dt>
+                <Copy text={"Expected"} />
+              </dt>
               <dd className="price">{formatCentavos(summary.expected)}</dd>
             </div>
           </dl>
           <p className="muted mt-3 text-sm">
-            Collected ayon sa petsa ng bayad. Expected ang buong monthly rent ng
-            tenants na sakop ng buwan.
+            <Copy
+              text={
+                "Collected ayon sa petsa ng bayad. Expected ang buong monthly rent ng tenants na sakop ng buwan."
+              }
+            />
           </p>
-          <h3 className="mt-4">Due at overdue</h3>
+          <h3 className="mt-4">
+            <Copy text={"Due at overdue"} />
+          </h3>
           {!outstanding.length && (
-            <p className="muted mt-2">Walang outstanding rent ngayong buwan.</p>
+            <p className="muted mt-2">
+              <Copy text={"Walang outstanding rent ngayong buwan."} />
+            </p>
           )}
           <ul className="owner-house-list">
             {outstanding.map(({ tenant, due, balance, status }) => (
@@ -230,21 +248,30 @@ export function Tracker({
           </ul>
         </section>
         <section className="panel section-panel">
-          <h2>Magdagdag ng tenant</h2>
+          <h2>
+            <Copy text={"Magdagdag ng tenant"} />
+          </h2>
           {free.length ? (
             <TenantForm action={action} beds={free} today={today} />
           ) : (
             <p className="muted mt-2">
-              Walang bed na puwedeng i-assign. Magdagdag ng bed o i-record ang
-              move-out ng tenant.
+              <Copy
+                text={
+                  "Walang bed na puwedeng i-assign. Magdagdag ng bed o i-record ang move-out ng tenant."
+                }
+              />
             </p>
           )}
         </section>
       </div>
       <section className="panel section-panel">
-        <h2>Tenants at payment history</h2>
+        <h2>
+          <Copy text={"Tenants at payment history"} />
+        </h2>
         {!tenants.length && (
-          <p className="muted mt-2">Wala pang tenant records.</p>
+          <p className="muted mt-2">
+            <Copy text={"Wala pang tenant records."} />
+          </p>
         )}
         <div className="mt-3 grid gap-3">
           {tenantsByName.map((tenant) => {
@@ -274,18 +301,22 @@ export function Tracker({
                   <span
                     className={`pill ${activeTenant(tenant, today) ? "vacancy" : "neutral"}`}
                   >
-                    {tenant.move_out_on
-                      ? `Move-out · ${formatDate(tenant.move_out_on)}`
-                      : "Active"}
+                    {tenant.move_out_on ? (
+                      `Move-out · ${formatDate(tenant.move_out_on)}`
+                    ) : (
+                      <Copy text={"Active"} />
+                    )}
                   </span>
                 </div>
                 <p className="muted text-sm">
                   {currentBed?.label} ·{" "}
-                  {formatCentavos(tenant.monthly_rent_centavos)}/buwan · Due day{" "}
-                  {tenant.due_day}
+                  {formatCentavos(tenant.monthly_rent_centavos)}
+                  <Copy text={"/buwan · Due day"} /> {tenant.due_day}
                 </p>
                 <details>
-                  <summary>Edit tenant</summary>
+                  <summary>
+                    <Copy text={"Edit tenant"} />
+                  </summary>
                   <TenantForm
                     action={action}
                     tenant={tenant}
@@ -294,13 +325,15 @@ export function Tracker({
                   />
                 </details>
                 <details>
-                  <summary>Mark paid</summary>
+                  <summary>
+                    <Copy text={"Mark paid"} />
+                  </summary>
                   <OwnerForm action={action.bind(null, "pay", tenant.id)}>
                     {(pending) => (
                       <>
                         <div className="owner-fields">
                           <label>
-                            Rent month{" "}
+                            <Copy text={"Rent month"} />{" "}
                             <input
                               name="rent_month"
                               type="month"
@@ -313,7 +346,7 @@ export function Tracker({
                             />
                           </label>
                           <label>
-                            Petsa ng bayad{" "}
+                            <Copy text={"Petsa ng bayad"} />{" "}
                             <input
                               name="received_on"
                               type="date"
@@ -323,7 +356,7 @@ export function Tracker({
                             />
                           </label>
                           <label>
-                            Paraan ng bayad
+                            <Copy text={"Paraan ng bayad"} />
                             <select name="method">
                               {Object.entries(paymentMethods).map(
                                 ([key, label]) => (
@@ -336,21 +369,24 @@ export function Tracker({
                           </label>
                         </div>
                         <label>
-                          Reference note{" "}
+                          <Copy text={"Reference note"} />{" "}
                           <input name="reference_note" maxLength={500} />
                         </label>
                         <SaveButton pending={pending}>
-                          I-record ang bayad
+                          <Copy text={"I-record ang bayad"} />
                         </SaveButton>
                       </>
                     )}
                   </OwnerForm>
                 </details>
                 <details>
-                  <summary>Payment history ({history.length})</summary>
+                  <summary>
+                    <Copy text={"Payment history ("} />
+                    {history.length})
+                  </summary>
                   {history.length === 0 ? (
                     <p className="muted text-sm">
-                      Wala pang na-record na bayad.
+                      <Copy text={"Wala pang na-record na bayad."} />
                     </p>
                   ) : (
                     <ul className="owner-house-list">
@@ -362,9 +398,11 @@ export function Tracker({
                           </strong>
                           <p className="muted text-sm">
                             {formatDate(payment.received_on!)} ·{" "}
-                            {payment.method
-                              ? paymentMethods[payment.method]
-                              : "Paraan hindi nakalagay"}
+                            {payment.method ? (
+                              paymentMethods[payment.method]
+                            ) : (
+                              <Copy text={"Paraan hindi nakalagay"} />
+                            )}
                           </p>
                           {payment.reference_note && (
                             <p className="break-words text-sm">
@@ -378,7 +416,9 @@ export function Tracker({
                 </details>
                 {!tenant.move_out_on && (
                   <details>
-                    <summary>Record move-out</summary>
+                    <summary>
+                      <Copy text={"Record move-out"} />
+                    </summary>
                     <OwnerForm
                       action={action.bind(null, "move-out", tenant.id)}
                       confirm="I-record ang move-out at gawing available ang bed?"
@@ -386,7 +426,7 @@ export function Tracker({
                       {(pending) => (
                         <>
                           <label>
-                            Move-out date{" "}
+                            <Copy text={"Move-out date"} />{" "}
                             <input
                               name="move_out_on"
                               type="date"
@@ -397,7 +437,7 @@ export function Tracker({
                             />
                           </label>
                           <SaveButton pending={pending}>
-                            I-record ang move-out
+                            <Copy text={"I-record ang move-out"} />
                           </SaveButton>
                         </>
                       )}
@@ -417,7 +457,7 @@ export function Tracker({
                         className="button button-outline"
                         disabled={pending}
                       >
-                        Burahin ang tenant
+                        <Copy text={"Burahin ang tenant"} />
                       </button>
                     )}
                   </OwnerForm>

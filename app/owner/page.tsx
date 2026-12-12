@@ -1,12 +1,16 @@
+import { Copy } from "../../components/language";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getOwnerSession } from "../../src/lib/owner";
-import { HouseForm, OwnerSetup } from "./house-forms";
+import { OwnerSetup } from "./house-forms";
 import { OwnerHeader, OwnerNav } from "./owner-parts";
-import { Confirmation } from "../../components/listing-parts";
+import { Confirmation, VacancyText } from "../../components/listing-parts";
 import { listingTimestamp } from "../../src/lib/public-listings";
 import { manilaDate } from "../../lib/rent";
-import { summarizeVacancy, vacancyLabel } from "../../lib/vacancy";
+import { summarizeVacancy } from "../../lib/vacancy";
+import { loadRentals } from "../../src/lib/rent-owner";
+import { loadBookingWorkspace } from "../../src/lib/bookings";
+import { OwnerDaily } from "./daily";
 import { DemoOwner } from "./demo-owner";
 
 export const dynamic = "force-dynamic";
@@ -43,21 +47,51 @@ export default async function OwnerDashboard({
     .order("created_at", { ascending: false });
   if (error) throw new Error("Could not load owner houses");
 
+  const [rentals, booking] = await Promise.all([
+    loadRentals({ client, ownerId: owner.id }),
+    loadBookingWorkspace(client, { owner: owner.id }),
+  ]);
+  const reserved = booking.allocations
+    .filter((allocation) =>
+      booking.bookings.some(
+        (item) =>
+          item.id === allocation.booking_id && item.ends_on > booking.today,
+      ),
+    )
+    .map((allocation) => allocation.bed_id);
+
   return (
     <div className="shell inner-page owner-page">
       <OwnerHeader title="Owner dashboard" />
       <OwnerNav />
+      <OwnerDaily
+        data={rentals}
+        today={booking.today}
+        now={now}
+        reserved={reserved}
+        pending={booking.bookings.filter((item) => item.status === "pending")}
+      />
       {(await searchParams).cleanup === "failed" && (
         <p role="alert" className="form-error">
-          Nabura ang house. May photo file na hindi nabura sa Storage.
+          <Copy
+            text={
+              "Nabura ang house. May photo file na hindi nabura sa Storage."
+            }
+          />
         </p>
       )}
-      <div className="owner-dashboard-grid">
+      <div className="owner-dashboard-grid" id="owner-properties">
         <section className="panel section-panel">
-          <h2>Mga house ko</h2>
+          <h2>
+            <Copy text={"Mga house ko"} />
+          </h2>
           {!houses.length && (
             <p className="muted mt-3">
-              Wala ka pang house. Gumawa ng listing para makapagsimula.
+              <Copy
+                text={
+                  "Wala ka pang house. Gumawa ng listing para makapagsimula."
+                }
+              />
             </p>
           )}
           <ul className="owner-house-list">
@@ -68,9 +102,17 @@ export default async function OwnerDashboard({
                   <h3>{house.name}</h3>
                   <p className="muted text-sm">
                     Brgy. {house.barangay}, {house.city} ·{" "}
-                    {house.admin_hidden ? "Naka-hide ng admin" : house.is_published ? "Published" : "Draft"}
+                    {house.admin_hidden ? (
+                      <Copy text={"Naka-hide ng admin"} />
+                    ) : house.is_published ? (
+                      <Copy text={"Published"} />
+                    ) : (
+                      "Draft"
+                    )}
                   </p>
-                  <p className="mt-2 text-sm">{vacancyLabel(vacancy.beds)}</p>
+                  <p className="mt-2 text-sm">
+                    <VacancyText count={vacancy.beds} />
+                  </p>
                   <ul className="muted text-sm">
                     {house.rooms.map((room) => (
                       <li
@@ -90,14 +132,14 @@ export default async function OwnerDashboard({
                       className="button button-primary"
                       href={`/owner/houses/${house.id}/`}
                     >
-                      I-manage
+                      <Copy text={"I-manage"} />
                     </Link>
                     {house.is_published && !house.admin_hidden && (
                       <Link
                         className="button button-outline"
                         href={`/listings/${house.slug}/`}
                       >
-                        Tingnan ang listing
+                        <Copy text={"Tingnan ang listing"} />
                       </Link>
                     )}
                   </div>
@@ -107,8 +149,12 @@ export default async function OwnerDashboard({
           </ul>
         </section>
         <section className="panel section-panel">
-          <h2 className="mb-3">Magdagdag ng house</h2>
-          <HouseForm />
+          <h2 className="mb-3">
+            <Copy text={"Magdagdag ng house"} />
+          </h2>
+          <Link className="button button-primary" href="/owner/post/">
+            <Copy text="Mag-post ng bedspace" />
+          </Link>
         </section>
       </div>
     </div>

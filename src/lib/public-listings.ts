@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { genderLabels, type Listing } from "../../lib/listings";
+import { listingLocation } from "../../lib/locations";
 import { listings } from "../../lib/mock-data";
 import { summarizeVacancy } from "../../lib/vacancy";
 import { createSupabaseClient, PHOTO_BUCKET } from "./supabase";
@@ -13,14 +14,17 @@ function publicQuery(client: Client, coverOnly = false) {
       `
     id, slug, name, city, barangay, landmark, school, gender_policy, description, amenities,
     house_rules, admin_visited_at, messenger_handle, public_phone,
-    rooms(label, is_open, vacancy_confirmed_at, beds(is_available, monthly_rent_centavos)),
-    photos(url, storage_path, alt_text, sort_order)
+    region_code, province_code, city_code, barangay_code, area_lat, area_lng, inclusions,
+    rooms(id, label, is_open, vacancy_confirmed_at, beds(id, label, is_available, monthly_rent_centavos)),
+    photos(url, storage_path, alt_text, sort_order, is_panorama, room_label), panoramas:photos(id)
   `,
     )
     .eq("is_published", true)
     .eq("admin_hidden", false)
     .order("sort_order", { referencedTable: "photos" })
-    .order("id", { referencedTable: "photos" });
+    .order("id", { referencedTable: "photos" })
+    .eq("panoramas.is_panorama", true)
+    .limit(1, { referencedTable: "panoramas" });
   return coverOnly ? query.limit(1, { referencedTable: "photos" }) : query;
 }
 
@@ -45,32 +49,83 @@ async function toListings(
     }
   }
 
-  return houses.map((house) => ({
-    id: house.id,
-    slug: house.slug,
-    name: house.name,
-    city: house.city,
-    barangay: house.barangay,
-    landmark: house.landmark,
-    school: house.school,
-    gender: genderLabels[house.gender_policy],
-    ...summarizeVacancy(house.rooms),
-    adminVisited: Boolean(house.admin_visited_at),
-    theme: "sage",
-    description: house.description,
-    amenities: house.amenities,
-    rules: house.house_rules,
-    messenger: house.messenger_handle,
-    phone: house.public_phone,
-    photos: house.photos.flatMap((photo) => {
-      const url = photo.storage_path
-        ? signed.get(photo.storage_path)
-        : photo.url;
-      return url && /^https?:\/\//i.test(url)
-        ? [{ url, alt: photo.alt_text }]
-        : [];
-    }),
-  }));
+  const reserved = new Set<string>();
+  if (houses.length) {
+    for (let offset = 0; ; offset += 1000) {
+      const { data, error } = await client
+        .rpc("public_reserved_beds", {
+          listing_ids: houses.map(({ id }) => id),
+        })
+        .order("bed_id")
+        .range(offset, offset + 999);
+      if (error) throw new Error("Could not load reservations");
+      for (const row of data) reserved.add(row.bed_id);
+      if (data.length < 1000) break;
+    }
+  }
+  return houses.map((house) => {
+    const rooms = house.rooms.filter((room) => room.beds.length > 0);
+    const vacancy = summarizeVacancy(
+      rooms.map((room) => ({
+        ...room,
+        beds: room.beds.map((bed) => ({
+          ...bed,
+          is_available: bed.is_available && !reserved.has(bed.id),
+        })),
+      })),
+    );
+    return {
+      id: house.id,
+      slug: house.slug,
+      name: house.name,
+      city: house.city,
+      location: listingLocation(house),
+      point:
+        house.area_lat !== null && house.area_lng !== null
+          ? { lat: house.area_lat, lng: house.area_lng }
+          : undefined,
+      inclusions: house.inclusions,
+      hasPanorama: house.panoramas.length > 0,
+      barangay: house.barangay,
+      landmark: house.landmark,
+      school: house.school,
+      gender: genderLabels[house.gender_policy],
+      ...vacancy,
+      rooms: vacancy.rooms.map((item, index) => ({
+        ...item,
+        id: rooms[index].id,
+        bookableBeds: rooms[index].is_open
+          ? rooms[index].beds.map((bed) => ({
+              id: bed.id,
+              label: bed.label,
+              reserved: reserved.has(bed.id),
+            }))
+          : [],
+      })),
+      adminVisited: Boolean(house.admin_visited_at),
+      theme: "sage",
+      description: house.description,
+      amenities: house.amenities,
+      rules: house.house_rules,
+      messenger: house.messenger_handle,
+      phone: house.public_phone,
+      photos: house.photos.flatMap((photo) => {
+        const url = photo.storage_path
+          ? signed.get(photo.storage_path)
+          : photo.url;
+        return url && /^https?:\/\//i.test(url)
+          ? [
+              {
+                url,
+                alt: photo.alt_text,
+                panorama: photo.is_panorama,
+                roomLabel: photo.room_label,
+              },
+            ]
+          : [];
+      }),
+    };
+  });
 }
 
 export function listingTimestamp() {

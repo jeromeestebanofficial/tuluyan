@@ -1,5 +1,6 @@
 "use client";
 
+import { Copy } from "../../../components/language";
 import { useState } from "react";
 import { reminderText, type RentTenant } from "../../../lib/rent";
 
@@ -26,8 +27,14 @@ export function Reminder({
       ? tenant.messenger_handle
       : null;
   const smsPhone = demo ? "+12025550101" : phone;
-  const smsDraft = smsPhone ? `sms:${smsPhone}?body=${encodeURIComponent(draft)}` : null;
-  const messengerUrl = demo ? "https://m.me/tuluyan.demo.example" : messenger ? `https://m.me/${messenger}` : null;
+  const smsDraft = smsPhone
+    ? `sms:${smsPhone}?body=${encodeURIComponent(draft)}`
+    : null;
+  const messengerUrl = demo
+    ? "https://m.me/tuluyan.demo.example"
+    : messenger
+      ? `https://m.me/${messenger}`
+      : null;
 
   async function copy() {
     try {
@@ -40,10 +47,12 @@ export function Reminder({
 
   return (
     <details className="mt-2">
-      <summary>Rent reminder</summary>
+      <summary>
+        <Copy text={"Rent reminder"} />
+      </summary>
       <div className="owner-form">
         <label>
-          Taglish draft
+          <Copy text={"Taglish draft"} />
           <textarea readOnly rows={3} value={draft} />
         </label>
         <div className="flex flex-wrap gap-2">
@@ -52,7 +61,7 @@ export function Reminder({
             className="button button-outline"
             onClick={() => void copy()}
           >
-            Copy draft
+            <Copy text={"Copy draft"} />
           </button>
           {demo ? (
             <>
@@ -66,7 +75,9 @@ export function Reminder({
               <button
                 type="button"
                 className="button button-outline"
-                onClick={() => setStatus(`Demo Messenger link · ${messengerUrl}`)}
+                onClick={() =>
+                  setStatus(`Demo Messenger link · ${messengerUrl}`)
+                }
               >
                 Messenger demo
               </button>
@@ -83,10 +94,13 @@ export function Reminder({
                       (navigator.platform === "MacIntel" &&
                         navigator.maxTouchPoints > 1)
                     )
-                      event.currentTarget.href = smsDraft.replace("?body=", "&body=");
+                      event.currentTarget.href = smsDraft.replace(
+                        "?body=",
+                        "&body=",
+                      );
                   }}
                 >
-                  Open SMS draft
+                  <Copy text={"Open SMS draft"} />
                 </a>
               )}
               {messengerUrl && (
@@ -97,7 +111,7 @@ export function Reminder({
                   rel="noopener noreferrer"
                   onClick={() => void copy()}
                 >
-                  Copy draft at buksan ang Messenger
+                  <Copy text={"Copy draft at buksan ang Messenger"} />
                 </a>
               )}
             </>
@@ -105,8 +119,11 @@ export function Reminder({
         </div>
         {!demo && !phone && !messenger && (
           <p className="muted text-sm">
-            Magdagdag ng private contact sa tenant record para buksan ang SMS o
-            Messenger.
+            <Copy
+              text={
+                "Magdagdag ng private contact sa tenant record para buksan ang SMS o Messenger."
+              }
+            />
           </p>
         )}
         {status && (

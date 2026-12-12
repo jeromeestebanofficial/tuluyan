@@ -2,15 +2,18 @@ import {
   ArrowLeft,
   BedDouble,
   CalendarDays,
-  Check,
   MapPin,
   ShieldAlert,
-} from "lucide-react";
+} from "./solar-icons";
 import Link from "next/link";
+import { Copy } from "./language";
+import { ListingActions } from "./listing-actions";
+import { ListingLocationMap } from "./listing-map";
+import { VirtualTour } from "./virtual-tour";
+import { AmenityIcon } from "./amenity-icon";
 import { ListingView } from "./listing-view";
-import { vacancyLabel } from "../lib/vacancy";
 import { ContactButtons } from "./contact-buttons";
-import { Confirmation, ListingPhoto, VerifiedBadge } from "./listing-parts";
+import { Confirmation, VacancyText, VerifiedBadge } from "./listing-parts";
 import { formatPrice, type Listing } from "../lib/listings";
 
 export function ListingDetail({
@@ -23,35 +26,30 @@ export function ListingDetail({
   return (
     <div className="shell inner-page">
       <Link href="/" className="back-link">
-        <ArrowLeft size={17} aria-hidden="true" /> Balik sa search
+        <ArrowLeft size={17} aria-hidden="true" />{" "}
+        <Copy text={"Balik sa search"} />
       </Link>
       <ListingView id={listing.id} slug={listing.slug} />
       {!listing.id && (
-        <p className="demo-banner">Demo lang · Fictional ang listing na ito.</p>
+        <p className="demo-banner">
+          <Copy text={"Demo lang · Fictional ang listing na ito."} />
+        </p>
       )}
       <div className="detail-layout">
         <div className="grid min-w-0 gap-5">
-          <div className="detail-photo">
-            <ListingPhoto
-              photo={listing.photos?.[0]}
-              theme={listing.theme}
-              eager
-            />
-          </div>
-          {listing.photos && listing.photos.length > 1 && (
-            <div className="listing-gallery">
-              {listing.photos.slice(1).map((photo, index) => (
-                <ListingPhoto photo={photo} theme={listing.theme} key={index} />
-              ))}
-            </div>
-          )}
+          <VirtualTour listing={listing} />
           <section
             className="panel section-panel detail-intro"
             aria-labelledby="detail-title"
           >
             <div className="flex flex-wrap items-center gap-2">
               {listing.adminVisited && <VerifiedBadge demo={!listing.id} />}
-              <span className="pill neutral">{listing.gender}</span>
+              <span className="pill neutral">
+                <Copy text={listing.gender} />
+              </span>
+              {listing.hasPanorama && (
+                <span className="pill neutral">360°</span>
+              )}
             </div>
             <h1 id="detail-title" className="mt-3">
               {listing.name}
@@ -62,10 +60,17 @@ export function ListingDetail({
                 className="mt-0.5 shrink-0"
                 aria-hidden="true"
               />{" "}
-              Brgy. {listing.barangay}, {listing.city} · {listing.landmark}
+              {[listing.barangay, listing.city, listing.landmark]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
             <p className="muted mt-3">{listing.school}</p>
-            <p className="muted mt-4">{listing.description}</p>
+            <p className="muted my-4">{listing.description}</p>
+            <ListingActions
+              id={listing.id}
+              slug={listing.slug}
+              name={listing.name}
+            />
           </section>
           <section
             className="panel section-panel"
@@ -73,54 +78,92 @@ export function ListingDetail({
           >
             <h2 id="amenities-title">Amenities</h2>
             {!listing.amenities.length && (
-              <p className="muted mt-2">Walang nakalistang amenities.</p>
+              <p className="muted mt-2">
+                <Copy text={"Walang nakalistang amenities."} />
+              </p>
             )}
             <ul className="mt-3 grid gap-2 sm:grid-cols-2">
               {listing.amenities.map((amenity) => (
                 <li className="flex items-center gap-2" key={amenity}>
-                  <Check
-                    size={16}
-                    className="text-[var(--green)]"
-                    aria-hidden="true"
-                  />{" "}
-                  {amenity}
+                  <AmenityIcon value={amenity} />
+                  {<Copy text={amenity} />}
                 </li>
               ))}
             </ul>
           </section>
+          {!!listing.inclusions?.length && (
+            <section className="panel section-panel">
+              <h2>
+                <Copy text="Kasama sa rent" />
+              </h2>
+              <ul className="flex flex-wrap gap-2 mt-2">
+                {listing.inclusions.map((item) => (
+                  <li key={item} className="pill neutral">
+                    <Copy text={item} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <ListingLocationMap listing={listing} />
           <section
             className="panel section-panel"
             aria-labelledby="rules-title"
           >
-            <h2 id="rules-title">House rules</h2>
+            <h2 id="rules-title">
+              <Copy text={"House rules"} />
+            </h2>
             {!listing.rules.length && (
-              <p className="muted mt-2">Walang nakalistang house rules.</p>
+              <p className="muted mt-2">
+                <Copy text={"Walang nakalistang house rules."} />
+              </p>
             )}
             <ul className="mt-3 list-disc space-y-2 pl-5">
               {listing.rules.map((rule) => (
-                <li key={rule}>{rule}</li>
+                <li key={rule}>
+                  <Copy text={rule} />
+                </li>
               ))}
             </ul>
           </section>
         </div>
         <div className="grid min-w-0 content-start gap-5">
+          <section className="detail-primary">
+            <Link
+              className="button button-primary"
+              href={`/listings/${listing.slug}/reserve/`}
+            >
+              <CalendarDays size={18} />
+              <Copy text="Mag-reserve" />
+            </Link>
+            <a className="button button-outline" href="#contact">
+              <Copy text="Magtanong sa owner" />
+            </a>
+          </section>
           <section
             className="panel section-panel detail-vacancy"
             aria-labelledby="vacancy-title"
           >
-            <h2 id="vacancy-title">Vacancy</h2>
+            <h2 id="vacancy-title">
+              <Copy text={"Vacancy"} />
+            </h2>
             <p className="price mt-2">
               {listing.price === null ? (
-                <span>Walang rent na nakalagay</span>
+                <span>
+                  <Copy text={"Walang rent na nakalagay"} />
+                </span>
               ) : (
                 <>
-                  {formatPrice(listing.price)} <span>/ buwan bawat bed</span>
+                  {formatPrice(listing.price)}{" "}
+                  <span>
+                    <Copy text={"/ buwan bawat bed"} />
+                  </span>
                 </>
               )}
             </p>
             <p className={`pill mt-3 ${listing.beds ? "vacancy" : "neutral"}`}>
               <BedDouble size={16} aria-hidden="true" />{" "}
-              {vacancyLabel(listing.beds)}
+              <VacancyText count={listing.beds} />
             </p>
             <div className="muted mt-3 flex flex-wrap items-center gap-2 text-sm">
               <CalendarDays size={16} aria-hidden="true" />{" "}
@@ -132,11 +175,36 @@ export function ListingDetail({
                   <li className="room-row" key={room.label}>
                     <div>
                       <strong>
-                        {room.label} · {vacancyLabel(room.beds)}
+                        {room.label} · <VacancyText count={room.beds} />
                       </strong>
                       <div className="muted flex flex-wrap items-center gap-2 text-sm">
                         <Confirmation confirmed={room.confirmed} now={now} />
                       </div>
+                      {!!room.bookableBeds?.length && (
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          <Link
+                            className="button button-outline"
+                            href={`/listings/${listing.slug}/reserve/?room=${room.id}`}
+                          >
+                            <Copy text="I-reserve ang room" />
+                          </Link>
+                          {room.bookableBeds.map((bed) => (
+                            <Link
+                              className="button button-outline"
+                              key={bed.id}
+                              href={`/listings/${listing.slug}/reserve/?room=${room.id}&bed=${bed.id}`}
+                            >
+                              {bed.label}
+                              {bed.reserved && (
+                                <>
+                                  {" "}
+                                  · <Copy text="Reserved" />
+                                </>
+                              )}
+                            </Link>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </li>
                 ))}
@@ -146,11 +214,15 @@ export function ListingDetail({
           <section className="safety-note" aria-labelledby="safety-title">
             <ShieldAlert size={22} className="shrink-0" aria-hidden="true" />
             <div>
-              <h2 id="safety-title">Ingat sa scam</h2>
+              <h2 id="safety-title">
+                <Copy text={"Ingat sa scam"} />
+              </h2>
               <p>
-                Bisitahin muna ang lugar at kilalanin ang owner o caretaker bago
-                magbayad. Huwag magpadala ng reservation fee sa taong hindi mo
-                pa nakikilala.
+                <Copy
+                  text={
+                    "Bisitahin muna ang lugar at kilalanin ang owner o caretaker bago magbayad. Huwag magpadala ng reservation fee sa taong hindi mo pa nakikilala."
+                  }
+                />
               </p>
             </div>
           </section>
@@ -159,7 +231,9 @@ export function ListingDetail({
             id="contact"
             aria-labelledby="contact-title"
           >
-            <h2 id="contact-title">Contact owner</h2>
+            <h2 id="contact-title">
+              <Copy text={"Contact owner"} />
+            </h2>
             <ContactButtons
               id={listing.id}
               messenger={listing.messenger}

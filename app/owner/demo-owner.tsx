@@ -1,7 +1,9 @@
 "use client";
 
+import { Copy } from "../../components/language";
 import Link from "next/link";
 import { useState } from "react";
+import { DemoOwnerDaily } from "../../components/demo-bookings";
 import { useDemoRentals } from "./demo-data";
 import { setDemoRole, useDemoRole } from "./demo-auth";
 import {
@@ -41,7 +43,7 @@ export function DemoOwner({
     <div className="shell inner-page owner-page">
       {houseId && (
         <Link href="/owner/" className="back-link">
-          ← Balik sa dashboard
+          <Copy text={"← Balik sa dashboard"} />
         </Link>
       )}
       <OwnerHeader
@@ -55,8 +57,11 @@ export function DemoOwner({
         demo
       />
       <p className="demo-banner">
-        Demo mode · Fictional ang records. Dito lang sa browser nase-save ang
-        edits. Gumamit ng sample data lang.
+        <Copy
+          text={
+            "Demo mode · Fictional ang records. Dito lang sa browser nase-save ang edits. Gumamit ng sample data lang."
+          }
+        />
       </p>
       <div className="mb-4 flex flex-wrap gap-2">
         {role === "owner" ? (
@@ -71,18 +76,18 @@ export function DemoOwner({
               }
             }}
           >
-            Mag-log out sa demo
+            <Copy text={"Mag-log out sa demo"} />
           </button>
         ) : (
           <>
             <Link className="button button-outline" href="/owner/login/">
-              Demo owner login
+              <Copy text={"Demo owner login"} />
             </Link>
             <Link
               className="button button-outline"
               href="/owner/login/?mode=signup"
             >
-              Demo owner signup
+              <Copy text={"Demo owner signup"} />
             </Link>
           </>
         )}
@@ -92,10 +97,13 @@ export function DemoOwner({
       </div>
       {sessionError && (
         <p role="alert" className="form-error">
-          Hindi ma-update ang demo session.
+          <Copy text={"Hindi ma-update ang demo session."} />
         </p>
       )}
       <OwnerNav />
+      {page === "vacancy" && !houseId && (
+        <DemoOwnerDaily data={data} today={today} now={now} />
+      )}
       {page === "tenants" && <Tracker data={data} demo today={today} />}
       {page === "stats" && (
         <Stats
@@ -112,13 +120,15 @@ export function DemoOwner({
             <div className="owner-dashboard-grid">
               <div className="grid min-w-0 content-start gap-5">
                 <section className="panel section-panel">
-                  <h2 className="mb-3">House details</h2>
+                  <h2 className="mb-3">
+                    <Copy text={"House details"} />
+                  </h2>
                   {house.is_published && !house.admin_hidden && (
                     <Link
                       href={`/listings/${house.slug}/`}
                       className="text-link mb-3"
                     >
-                      Tingnan ang demo listing
+                      <Copy text={"Tingnan ang demo listing"} />
                     </Link>
                   )}
                   <HouseForm house={house} demo />
@@ -127,7 +137,9 @@ export function DemoOwner({
                   </div>
                 </section>
                 <section className="panel section-panel">
-                  <h2>Photos</h2>
+                  <h2>
+                    <Copy text={"Photos"} />
+                  </h2>
                   <OwnerPhotoList
                     houseId={house.id}
                     photos={house.photos}
@@ -142,7 +154,9 @@ export function DemoOwner({
                 </section>
               </div>
               <section className="panel section-panel">
-                <h2>Rooms at beds</h2>
+                <h2>
+                  <Copy text={"Rooms at beds"} />
+                </h2>
                 <div className="grid gap-3 mt-3">
                   {house.rooms.map((room) => (
                     <RoomEditor
@@ -159,7 +173,9 @@ export function DemoOwner({
                     className="owner-subpanel"
                     open={!house.rooms.length}
                   >
-                    <summary>Magdagdag ng room</summary>
+                    <summary>
+                      <Copy text={"Magdagdag ng room"} />
+                    </summary>
                     <RoomForm houseId={house.id} demo />
                   </details>
                 </div>
@@ -167,15 +183,19 @@ export function DemoOwner({
             </div>
           ) : (
             <p className="panel section-panel" role="status">
-              Hindi makita ang demo house.
+              <Copy text={"Hindi makita ang demo house."} />
             </p>
           )
         ) : (
           <div className="owner-dashboard-grid">
             <section className="panel section-panel">
-              <h2>Mga house ko</h2>
+              <h2>
+                <Copy text={"Mga house ko"} />
+              </h2>
               {!data.houses.length && (
-                <p className="muted mt-3">Wala ka pang house.</p>
+                <p className="muted mt-3">
+                  <Copy text={"Wala ka pang house."} />
+                </p>
               )}
               <ul className="owner-house-list">
                 {data.houses.map((item) => (
@@ -183,24 +203,28 @@ export function DemoOwner({
                     <h3>{item.name}</h3>
                     <p className="muted text-sm">
                       Brgy. {item.barangay}, {item.city} ·{" "}
-                      {item.admin_hidden
-                        ? "Naka-hide ng admin"
-                        : item.is_published
-                          ? "Published"
-                          : "Draft"}
+                      {item.admin_hidden ? (
+                        <Copy text={"Naka-hide ng admin"} />
+                      ) : item.is_published ? (
+                        <Copy text={"Published"} />
+                      ) : (
+                        "Draft"
+                      )}
                     </p>
                     <Link
                       className="button button-outline mt-2"
                       href={`/owner/houses/${item.id}/`}
                     >
-                      I-manage
+                      <Copy text={"I-manage"} />
                     </Link>
                   </li>
                 ))}
               </ul>
             </section>
             <section className="panel section-panel">
-              <h2 className="mb-3">Magdagdag ng house</h2>
+              <h2 className="mb-3">
+                <Copy text={"Magdagdag ng house"} />
+              </h2>
               <HouseForm demo />
             </section>
           </div>

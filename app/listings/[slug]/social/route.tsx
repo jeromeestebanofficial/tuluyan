@@ -22,7 +22,7 @@ export async function GET(
       }}
     >
       <span style={{ fontSize: 32 }}>
-        Tuluyan{listing.id ? "" : " · Fictional demo"}
+        Tuluyan{listing.id ? "" : " · Fictional na demo"}
       </span>
       <span style={{ fontSize: 68, marginTop: 28 }}>
         {listing.name.slice(0, 100)}
