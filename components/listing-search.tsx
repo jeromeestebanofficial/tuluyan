@@ -16,6 +16,7 @@ import {
   genderLabels,
   type Listing,
 } from "../lib/listings";
+import { vacancyLabel } from "../lib/vacancy";
 import { Confirmation, ListingPhoto, VerifiedBadge } from "./listing-parts";
 
 export function ListingSearch({
@@ -192,8 +193,8 @@ export function ListingSearch({
                     <span
                       className={`pill ${listing.beds ? "vacancy" : "neutral"}`}
                     >
-                      <BedDouble size={15} aria-hidden="true" /> {listing.beds}{" "}
-                      {listing.beds === 1 ? "bed" : "beds"} available
+                      <BedDouble size={15} aria-hidden="true" />{" "}
+                      {vacancyLabel(listing.beds)}
                     </span>
                     <span className="pill neutral">{listing.gender}</span>
                   </div>

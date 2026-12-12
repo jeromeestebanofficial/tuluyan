@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ListingView } from "../../../components/listing-view";
+import { vacancyLabel } from "../../../lib/vacancy";
 import { ContactButtons } from "../../../components/contact-buttons";
 import {
   Confirmation,
@@ -59,6 +61,7 @@ export default async function ListingPage({ params }: Props) {
       <Link href="/" className="back-link">
         <ArrowLeft size={17} aria-hidden="true" /> Balik sa search
       </Link>
+      {listing.id && <ListingView id={listing.id} />}
       {!listing.id && (
         <p className="demo-banner">Demo lang · Fictional ang listing na ito.</p>
       )}
@@ -148,8 +151,8 @@ export default async function ListingPage({ params }: Props) {
               )}
             </p>
             <p className={`pill mt-3 ${listing.beds ? "vacancy" : "neutral"}`}>
-              <BedDouble size={16} aria-hidden="true" /> {listing.beds}{" "}
-              {listing.beds === 1 ? "bed" : "beds"} available
+              <BedDouble size={16} aria-hidden="true" />{" "}
+              {vacancyLabel(listing.beds)}
             </p>
             <div className="muted mt-3 flex flex-wrap items-center gap-2 text-sm">
               <CalendarDays size={16} aria-hidden="true" />{" "}
@@ -161,7 +164,7 @@ export default async function ListingPage({ params }: Props) {
                   <li className="room-row" key={room.label}>
                     <div>
                       <strong>
-                        {room.label} · {room.beds} available
+                        {room.label} · {vacancyLabel(room.beds)}
                       </strong>
                       <div className="muted flex flex-wrap items-center gap-2 text-sm">
                         <Confirmation confirmed={room.confirmed} now={now} />

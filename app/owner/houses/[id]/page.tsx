@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { listingTimestamp } from "../../../../src/lib/public-listings";
+import { manilaDate } from "../../../../lib/rent";
+import { DemoOwner } from "../../demo-owner";
 import { getOwnerSession } from "../../../../src/lib/owner";
 import { PHOTO_BUCKET } from "../../../../src/lib/supabase";
 import {
@@ -10,7 +13,7 @@ import {
   RoomEditor,
   RoomForm,
 } from "../../house-forms";
-import { BackendMissing, OwnerHeader } from "../../owner-parts";
+import { OwnerHeader } from "../../owner-parts";
 import { PhotoUpload } from "../../photo-upload";
 
 export const metadata: Metadata = {
@@ -24,10 +27,18 @@ export default async function ManageHouse({
   params: Promise<{ id: string }>;
 }) {
   const session = await getOwnerSession();
-  if (!session) return <BackendMissing />;
+  const { id } = await params;
+  if (!session)
+    return (
+      <DemoOwner
+        page="vacancy"
+        houseId={id}
+        today={manilaDate()}
+        now={listingTimestamp()}
+      />
+    );
   if (!session.owner) redirect("/owner/");
 
-  const { id } = await params;
   if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)) notFound();
   const { client, owner } = session;
   const { data: house, error } = await client
@@ -40,6 +51,19 @@ export default async function ManageHouse({
   if (!house) notFound();
 
   const { rooms, photos, ...houseFields } = house;
+  const today = manilaDate();
+  const now = listingTimestamp();
+  const bedIds = rooms.flatMap((room) => room.beds.map((bed) => bed.id));
+  const { data: assignments, error: assignmentError } = bedIds.length
+    ? await client
+        .from("tenants")
+        .select("bed_id")
+        .eq("owner_id", owner.id)
+        .in("bed_id", bedIds)
+        .or(`move_out_on.is.null,move_out_on.gt.${today}`)
+    : { data: [], error: null };
+  if (assignmentError) throw new Error("Could not load bed assignments");
+  const occupied = assignments.map((item) => item.bed_id);
   const paths = photos.flatMap((photo) => photo.storage_path ?? []);
   const signedUrls: Record<string, string> = {};
   if (paths.length) {
@@ -96,6 +120,10 @@ export default async function ManageHouse({
               .map(({ beds, ...room }) => (
                 <RoomEditor
                   houseId={house.id}
+                  now={now}
+                  occupied={beds
+                    .filter((bed) => occupied.includes(bed.id))
+                    .map((bed) => bed.id)}
                   room={room}
                   beds={beds.sort((a, b) => a.label.localeCompare(b.label))}
                   key={room.id}

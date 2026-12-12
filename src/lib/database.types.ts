@@ -1,3 +1,5 @@
+import type { RentPayment, RentTenant } from "../../lib/rent";
+
 // PostgreSQL uuid, date, and timestamptz values are returned as strings.
 type CreatedRow = {
   id: string;
@@ -53,19 +55,9 @@ type Bed = PublishedRow & {
   is_available: boolean;
 };
 
-type Tenant = OwnedRow & {
-  bed_id: string;
-  display_name: string;
-  move_in_on: string;
-  move_out_on: string | null;
-};
+type Tenant = OwnedRow & RentTenant;
 
-type Payment = OwnedRow & {
-  tenant_id: string;
-  rent_month: string;
-  amount_centavos: number;
-  received_on: string | null;
-};
+type Payment = OwnedRow & RentPayment;
 
 type Photo = PublishedRow & {
   house_id: string;
@@ -84,7 +76,8 @@ type InquiryEvent = {
     | "inquiry_answered"
     | "contact_messenger"
     | "contact_call"
-    | "contact_sms";
+    | "contact_sms"
+    | "listing_view";
   occurred_at: string;
 };
 
@@ -176,7 +169,25 @@ export type Database = {
     Views: Record<never, never>;
     Functions: {
       confirm_room_vacancy: {
+        Args: { room_id: string; available: boolean | null };
+        Returns: undefined;
+      };
+      mark_rent_paid: {
+        Args: {
+          rental_tenant_id: string;
+          for_month: string;
+          paid_on: string;
+          paid_via: string;
+          note: string;
+        };
+        Returns: undefined;
+      };
+      adjust_room_vacancy: {
         Args: { room_id: string; available: boolean };
+        Returns: undefined;
+      };
+      record_listing_view: {
+        Args: { listing_id: string };
         Returns: undefined;
       };
       record_contact_tap: {
