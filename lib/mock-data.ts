@@ -1,3 +1,4 @@
+// Fictional demo fixtures used by the static pages.
 export const schools = [
   "Nueva Ecija University of Science and Technology",
   "Wesleyan University–Philippines",
@@ -99,7 +100,7 @@ const currency = new Intl.NumberFormat("en-PH", {
 
 const date = new Intl.DateTimeFormat("en-PH", {
   dateStyle: "medium",
-  timeZone: "UTC",
+  timeZone: "Asia/Manila",
 });
 
 export function formatPrice(amount: number) {
