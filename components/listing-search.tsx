@@ -258,7 +258,7 @@ export function ListingSearch({
                 ? t("Mga paborito", "Favorites")
                 : t("Mga bedspace", "Explore bedspaces")}
             </h2>
-            <p role="status">
+            <p role="status" aria-live="polite">
               {results.length} {results.length === 1 ? "listing" : "listings"}
               {filters.schoolArea ? ` · ${filters.schoolArea}` : ""}
             </p>
@@ -649,6 +649,17 @@ export function ListingSearch({
                       )
                     : t("Wala pang listings")}
             </h3>
+            <p className="muted">
+              {hasFilters
+                ? t(
+                    "Subukang luwagan ang budget, petsa, o ibang filters.",
+                    "Try widening your budget, date, or other filters.",
+                  )
+                : t(
+                    "Maghanap ayon sa school o lungsod para makakita ng mga bedspace.",
+                    "Search by school or city to find bedspaces.",
+                  )}
+            </p>
             {hasFilters || view !== "all" ? (
               <button
                 type="button"

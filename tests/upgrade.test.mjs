@@ -9,7 +9,7 @@ import {
   validLocation,
 } from "../lib/locations.ts";
 import { findDuplicate, parsePost, priceHint } from "../lib/smart-listing.ts";
-import { addRecent, readSlugs, toggleFavorite } from "../lib/saved-listings.ts";
+import { addRecent, readSlugs, toggleFavorite, toggleWaitlist } from "../lib/saved-listings.ts";
 import {
   addMonths,
   bookableBeds,
@@ -221,4 +221,9 @@ test("public pins are snapped to the coarse grid and distance increases with sep
   assert.equal(approximatePoint(0, 0), null);
   assert.equal(distanceKm({ lat: 10, lng: 120 }, { lat: 10, lng: 120 }), 0);
   assert.ok(distanceKm({ lat: 10, lng: 120 }, { lat: 11, lng: 120 }) > 100);
+});
+
+test("waitlist toggle adds and removes a full listing", () => {
+  assert.deepEqual(toggleWaitlist([], "villa-estrella"), ["villa-estrella"]);
+  assert.deepEqual(toggleWaitlist(["villa-estrella"], "villa-estrella"), []);
 });

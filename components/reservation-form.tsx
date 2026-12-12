@@ -15,6 +15,7 @@ import { formatDate } from "../lib/listings";
 import { useLanguage } from "./language";
 import { OwnerForm, type OwnerAction } from "./owner-form";
 import { CalendarDays } from "./solar-icons";
+import { WaitlistButton } from "./waitlist-button";
 
 export function ReservationForm({
   rows,
@@ -87,9 +88,15 @@ export function ReservationForm({
             "There are no rooms to reserve.",
           )}
         </h2>
-        <Link className="button button-primary mt-3" href="/">
-          {t("Balik sa search")}
-        </Link>
+        <div className="grid gap-3 mt-3">
+          <WaitlistButton slug={slug} />
+          <Link className="button button-outline" href={`/listings/${slug}/`}>
+            {t("Balik sa listing", "Back to listing")}
+          </Link>
+          <Link className="button button-outline" href="/">
+            {t("Balik sa search", "Back to search")}
+          </Link>
+        </div>
       </section>
     );
 

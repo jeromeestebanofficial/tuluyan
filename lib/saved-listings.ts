@@ -24,6 +24,10 @@ export function toggleFavorite(slugs: string[], slug: string) {
     : [slug, ...slugs].slice(0, 200);
 }
 
+export function toggleWaitlist(slugs: string[], slug: string) {
+  return toggleFavorite(slugs, slug);
+}
+
 export function addRecent(slugs: string[], slug: string) {
   return [slug, ...slugs.filter((item) => item !== slug)].slice(0, 20);
 }
