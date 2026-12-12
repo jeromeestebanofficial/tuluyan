@@ -3,12 +3,16 @@
 import { Copy } from "./language";
 import {
   ArrowRight,
+  BadgeCheck,
+  Filter,
+  Wallet,
   BedDouble,
   CalendarDays,
   MapPin,
   Search,
 } from "./solar-icons";
 import Link from "next/link";
+import { addDays } from "../lib/booking";
 import { useRef, useState } from "react";
 import {
   emptyFilters,
@@ -47,12 +51,20 @@ const LocationPicker = dynamic(
 export function ListingSearch({
   listings,
   now,
+  today,
+  favorites = false,
 }: {
   listings: Listing[];
   now: number;
+  today: string;
+  favorites?: boolean;
 }) {
   const { t } = useLanguage();
   const resultsHeading = useRef<HTMLHeadingElement>(null);
+  const [destination, setDestination] = useState("");
+  const [budget, setBudget] = useState("");
+  const [moveIn, setMoveIn] = useState("");
+  const [date, setDate] = useState("");
   const [filters, setFilters] = useState(emptyFilters);
   const [view, setView] = useState<"all" | "saved" | "recent">("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -60,10 +72,10 @@ export function ListingSearch({
   const [nearMe, setNearMe] = useState<Point>();
   const [geoStatus, setGeoStatus] = useState<"pending" | "error">();
   const { saved, recent } = useSavedListings();
-  const selected = view === "saved" ? saved : recent;
+  const selected = favorites || view === "saved" ? saved : recent;
   const matches = filterListings(listings, filters);
   const results =
-    view === "all"
+    view === "all" && !favorites
       ? matches
       : selected.flatMap((slug) =>
           matches.filter((listing) => listing.slug === slug),
@@ -91,6 +103,8 @@ export function ListingSearch({
     filters.keyword ||
     filters.nearby ||
     filters.vacancy ||
+    filters.verified ||
+    date ||
     filters.location.region,
   );
 
@@ -114,284 +128,397 @@ export function ListingSearch({
     );
   }
 
+  function scrollToResults() {
+    requestAnimationFrame(() => {
+      resultsHeading.current?.focus({ preventScroll: true });
+      resultsHeading.current?.scrollIntoView({ block: "start" });
+    });
+  }
+
+  function clear() {
+    setFilters(emptyFilters);
+    setDestination("");
+    setBudget("");
+    setMoveIn("");
+    setDate("");
+    setView("all");
+  }
+
   return (
     <>
-      <SchoolPicker
-        listings={listings}
-        school={filters.schoolArea}
-        onChange={(schoolArea) => {
-          setFilters({ ...emptyFilters, schoolArea });
-          setView("all");
-          if (schoolArea)
-            requestAnimationFrame(() => {
-              resultsHeading.current?.scrollIntoView({
-                behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-                  .matches
-                  ? "auto"
-                  : "smooth",
-                block: "start",
-              });
-            });
-        }}
-      />
-      <section className="search-bar panel" aria-label={t("Search filters")}>
-        <div className="search-main">
-          <label className="min-w-0">
-            <span className="sr-only">
-              {t("Maghanap ng listing", "Search listings")}
-            </span>
-            <input
-              type="search"
-              placeholder={t(
-                "Maghanap ng bedspace o lugar",
-                "Search bedspaces or areas",
-              )}
-              value={filters.keyword}
-              onChange={(event) =>
-                setFilters({ ...filters, keyword: event.target.value })
-              }
-            />
-          </label>
+      {!favorites && (
+        <>
+          <section
+            className="discovery-hero"
+            id="search"
+            aria-labelledby="home-title"
+          >
+            <div className="discovery-hero-content">
+              <h1 id="home-title">
+                {t(
+                  "Humanap ng bedspace malapit sa school.",
+                  "Find a bedspace near your school.",
+                )}
+              </h1>
+              <p>
+                {t(
+                  "Ihambing ang renta at bakante, at direktang makipag-usap sa owner.",
+                  "Compare rent and vacancies, and speak directly with the owner.",
+                )}
+              </p>
+            </div>
+            <form
+              className="hero-search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setFilters({
+                  ...filters,
+                  keyword: destination,
+                  schoolArea: "",
+                  max: budget,
+                });
+                setDate(moveIn);
+                setView("all");
+                scrollToResults();
+              }}
+            >
+              <label>
+                <MapPin size={21} aria-hidden="true" />
+                <span>
+                  <strong>{t("School o lungsod", "School or city")}</strong>
+                  <input
+                    type="search"
+                    value={destination}
+                    onChange={(event) => setDestination(event.target.value)}
+                    placeholder={t(
+                      "Hal. NEUST o Cabanatuan",
+                      "e.g. NEUST or Cabanatuan",
+                    )}
+                    list="destinations"
+                    maxLength={100}
+                  />
+                </span>
+              </label>
+              <datalist id="destinations">
+                {[...new Set([...schools, ...areas])].map((area) => (
+                  <option key={area} value={area} />
+                ))}
+              </datalist>
+              <label>
+                <CalendarDays size={21} aria-hidden="true" />
+                <span>
+                  <strong>{t("Petsa ng paglipat", "Move-in date")}</strong>
+                  <input
+                    type="date"
+                    min={today}
+                    max={addDays(today, 365)}
+                    value={moveIn}
+                    onChange={(event) => setMoveIn(event.target.value)}
+                  />
+                </span>
+              </label>
+              <label>
+                <Wallet size={21} aria-hidden="true" />
+                <span>
+                  <strong>{t("Badyet bawat buwan", "Monthly budget")}</strong>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.01"
+                    value={budget}
+                    onChange={(event) => setBudget(event.target.value)}
+                    placeholder={t("Max ₱", "Max ₱")}
+                  />
+                </span>
+              </label>
+              <button className="button button-primary" type="submit">
+                <Search size={20} aria-hidden="true" />{" "}
+                {t("Maghanap", "Search")}
+              </button>
+            </form>
+          </section>
+          <SchoolPicker
+            listings={listings}
+            school={filters.schoolArea}
+            onChange={(schoolArea) => {
+              setFilters({ ...filters, schoolArea, keyword: "" });
+              setDestination(schoolArea);
+              setView("all");
+              scrollToResults();
+            }}
+          />
+        </>
+      )}
+      <section className="results" aria-labelledby="results-title">
+        <div className="section-head">
+          <div>
+            <h2 tabIndex={-1} id="results-title" ref={resultsHeading}>
+              {favorites
+                ? t("Mga paborito", "Favorites")
+                : t("Mga bedspace", "Explore bedspaces")}
+            </h2>
+            <p role="status">
+              {results.length} {results.length === 1 ? "listing" : "listings"}
+              {filters.schoolArea ? ` · ${filters.schoolArea}` : ""}
+            </p>
+          </div>
           <button
+            type="button"
             className="button button-outline"
             aria-pressed={showMap}
             onClick={() => setShowMap(!showMap)}
           >
-            <MapPin size={17} />
+            <MapPin size={17} aria-hidden="true" />
             {showMap ? t("Listahan", "List") : t("Mapa", "Map")}
           </button>
         </div>
-        <div
-          className="search-chips"
-          role="group"
-          aria-label={t("Mga mabilisang filter", "Quick filters")}
-        >
-          <button
-            type="button"
-            className="button button-outline"
-            aria-pressed={filters.vacancy === "open"}
-            onClick={() =>
-              setFilters({
-                ...filters,
-                vacancy: filters.vacancy === "open" ? "" : "open",
-              })
-            }
-          >
-            <BedDouble size={18} />
-            {t("May bakante", "Vacancies")}
-          </button>
-          <button
-            type="button"
-            className="button button-outline"
-            aria-pressed={filters.amenities.includes("Wi-Fi")}
-            onClick={() =>
-              setFilters({
-                ...filters,
-                amenities: filters.amenities.includes("Wi-Fi")
-                  ? filters.amenities.filter((item) => item !== "Wi-Fi")
-                  : [...filters.amenities, "Wi-Fi"],
-              })
-            }
-          >
-            <AmenityIcon value="Wi-Fi" />
-            Wi-Fi
-          </button>
-          <button
-            type="button"
-            className="button button-outline"
-            aria-pressed={view === "saved"}
-            onClick={() => setView(view === "saved" ? "all" : "saved")}
-          >
-            {t("Mga naka-save", "Saved")}
-          </button>
-          <button
-            className="button button-outline"
-            disabled={geoStatus === "pending"}
-            onClick={locate}
-            aria-pressed={Boolean(nearMe)}
-          >
-            {geoStatus === "pending"
-              ? t("Kinukuha ang lokasyon…", "Getting location…")
-              : t("Malapit sa akin", "Near me")}
-          </button>
-        </div>
-        <details
-          className="filter-details"
-          onToggle={(event) => setFiltersOpen(event.currentTarget.open)}
-        >
-          <summary>
-            {t("Ibang filter", "More filters")}
-            {hasFilters && " •"}
-          </summary>
-          <div className="filters">
-            {filtersOpen && (
-              <LocationPicker
-                value={filters.location}
-                onChange={(location) => setFilters({ ...filters, location })}
-              />
+        {date && (
+          <p className="search-date muted" role="status">
+            {t(
+              `Paglipat: ${date}. Tingnan ang availability sa reservation calendar.`,
+              `Move-in: ${date}. Check availability in the reservation calendar.`,
             )}
-            <label>
-              {t("Malapit sa school o landmark", "Near a school or landmark")}
-              <input
-                value={filters.nearby}
-                onChange={(event) =>
-                  setFilters({ ...filters, nearby: event.target.value })
-                }
-              />
-            </label>
-            <label>
-              {t("Availability")}
-              <select
-                value={filters.vacancy}
-                onChange={(event) =>
-                  setFilters({ ...filters, vacancy: event.target.value })
-                }
-              >
-                <option value="">{t("Lahat ng listings")}</option>
-                <option value="open">
-                  {t("May bakante", "Vacancies available")}
-                </option>
-                <option value="full">{t("Full", "Full")}</option>
-              </select>
-            </label>
-            <label>
-              <Copy text={"School o area"} />
-              <select
-                value={filters.schoolArea}
-                onChange={(event) =>
-                  setFilters({ ...filters, schoolArea: event.target.value })
-                }
-              >
-                <option value="">
-                  <Copy text={"Lahat ng school at area"} />
-                </option>
-                <optgroup label="Mga school">
-                  {schools.map((school) => (
-                    <option key={school}>{school}</option>
-                  ))}
-                </optgroup>
-                <optgroup label="Mga area">
-                  {areas.map((area) => (
-                    <option key={area}>{area}</option>
-                  ))}
-                </optgroup>
-              </select>
-            </label>
-            <label>
-              <Copy text={"Min rent (₱)"} />
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                inputMode="decimal"
-                placeholder={t("Walang minimum")}
-                value={filters.min}
-                onChange={(event) =>
-                  setFilters({ ...filters, min: event.target.value })
-                }
-              />
-            </label>
-            <label>
-              <Copy text={"Max rent (₱)"} />
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                inputMode="decimal"
-                placeholder={t("Walang maximum")}
-                value={filters.max}
-                onChange={(event) =>
-                  setFilters({ ...filters, max: event.target.value })
-                }
-              />
-            </label>
-            <label>
-              <Copy text={"Gender"} />
-              <select
-                value={filters.gender}
-                onChange={(event) =>
-                  setFilters({ ...filters, gender: event.target.value })
-                }
-              >
-                <option value="">
-                  <Copy text={"Lahat ng listings"} />
-                </option>
-                {Object.values(genderLabels).map((gender) => (
-                  <option key={gender} value={gender}>
-                    {t(gender)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {amenities.length > 0 && (
-              <fieldset className="filter-amenities">
-                <legend>Amenities</legend>
-                <div className="flex flex-wrap gap-2">
-                  {amenities.map((amenity) => (
-                    <label className="amenity-choice" key={amenity}>
-                      <input
-                        type="checkbox"
-                        checked={filters.amenities.includes(amenity)}
-                        onChange={(event) =>
-                          setFilters({
-                            ...filters,
-                            amenities: event.target.checked
-                              ? [...filters.amenities, amenity]
-                              : filters.amenities.filter(
-                                  (item) => item !== amenity,
-                                ),
-                          })
-                        }
-                      />{" "}
-                      <AmenityIcon value={amenity} /> {t(amenity)}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            )}
-            <button
-              className="button button-outline clear-filters"
-              type="button"
-              disabled={!hasFilters}
-              onClick={() => setFilters(emptyFilters)}
+          </p>
+        )}
+        {!favorites && (
+          <div className="search-bar">
+            <div
+              className="search-chips"
+              role="group"
+              aria-label={t("Mga mabilisang filter", "Quick filters")}
             >
-              <Copy text={"I-clear ang filters"} />
-            </button>
-            {filters.min &&
-              filters.max &&
-              Number(filters.min) > Number(filters.max) && (
-                <p className="filter-amenities" role="status">
-                  <Copy
-                    text={
-                      "Dapat mas mataas o katumbas ng minimum ang maximum rent."
+              <button
+                type="button"
+                className="button button-outline"
+                aria-pressed={filters.vacancy === "open"}
+                onClick={() =>
+                  setFilters({
+                    ...filters,
+                    vacancy: filters.vacancy === "open" ? "" : "open",
+                  })
+                }
+              >
+                <BedDouble size={18} aria-hidden="true" />
+                {t("May bakante", "Vacancies")}
+              </button>
+              <button
+                type="button"
+                className="button button-outline"
+                aria-pressed={filters.amenities.includes("Wi-Fi")}
+                onClick={() =>
+                  setFilters({
+                    ...filters,
+                    amenities: filters.amenities.includes("Wi-Fi")
+                      ? filters.amenities.filter((item) => item !== "Wi-Fi")
+                      : [...filters.amenities, "Wi-Fi"],
+                  })
+                }
+              >
+                <AmenityIcon value="Wi-Fi" />
+                Wi-Fi
+              </button>
+              <button
+                type="button"
+                className="button button-outline"
+                aria-pressed={filters.verified}
+                onClick={() =>
+                  setFilters({ ...filters, verified: !filters.verified })
+                }
+              >
+                <BadgeCheck size={18} aria-hidden="true" /> {t("Verified")}
+              </button>
+              <button
+                type="button"
+                className="button button-outline"
+                aria-pressed={view === "recent"}
+                onClick={() => setView(view === "recent" ? "all" : "recent")}
+              >
+                {t("Kamakailang tiningnan", "Recently viewed")}
+              </button>
+              <button
+                type="button"
+                className="button button-outline"
+                aria-pressed={view === "saved"}
+                onClick={() => setView(view === "saved" ? "all" : "saved")}
+              >
+                {t("Mga naka-save", "Saved")}
+              </button>
+              <button
+                className="button button-outline"
+                disabled={geoStatus === "pending"}
+                onClick={locate}
+                aria-pressed={Boolean(nearMe)}
+              >
+                {geoStatus === "pending"
+                  ? t("Kinukuha ang lokasyon…", "Getting location…")
+                  : t("Malapit sa akin", "Near me")}
+              </button>
+            </div>
+            <details
+              className="filter-details"
+              onToggle={(event) => setFiltersOpen(event.currentTarget.open)}
+            >
+              <summary>
+                <Filter size={17} aria-hidden="true" />{" "}
+                {t("Mga filter", "Filters")}
+                {hasFilters && " •"}
+              </summary>
+              <div className="filters">
+                {filtersOpen && (
+                  <LocationPicker
+                    value={filters.location}
+                    onChange={(location) =>
+                      setFilters({ ...filters, location })
                     }
                   />
-                </p>
-              )}
+                )}
+                <label>
+                  {t(
+                    "Malapit sa school o landmark",
+                    "Near a school or landmark",
+                  )}
+                  <input
+                    value={filters.nearby}
+                    onChange={(event) =>
+                      setFilters({ ...filters, nearby: event.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  {t("Availability")}
+                  <select
+                    value={filters.vacancy}
+                    onChange={(event) =>
+                      setFilters({ ...filters, vacancy: event.target.value })
+                    }
+                  >
+                    <option value="">{t("Lahat ng listings")}</option>
+                    <option value="open">
+                      {t("May bakante", "Vacancies available")}
+                    </option>
+                    <option value="full">{t("Full", "Full")}</option>
+                  </select>
+                </label>
+                <label>
+                  <Copy text={"School o area"} />
+                  <select
+                    value={filters.schoolArea}
+                    onChange={(event) =>
+                      setFilters({ ...filters, schoolArea: event.target.value })
+                    }
+                  >
+                    <option value="">
+                      <Copy text={"Lahat ng school at area"} />
+                    </option>
+                    <optgroup label="Mga school">
+                      {schools.map((school) => (
+                        <option key={school}>{school}</option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Mga area">
+                      {areas.map((area) => (
+                        <option key={area}>{area}</option>
+                      ))}
+                    </optgroup>
+                  </select>
+                </label>
+                <label>
+                  <Copy text={"Min rent (₱)"} />
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    inputMode="decimal"
+                    placeholder={t("Walang minimum")}
+                    value={filters.min}
+                    onChange={(event) =>
+                      setFilters({ ...filters, min: event.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  <Copy text={"Max rent (₱)"} />
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    inputMode="decimal"
+                    placeholder={t("Walang maximum")}
+                    value={filters.max}
+                    onChange={(event) => {
+                      setBudget(event.target.value);
+                      setFilters({ ...filters, max: event.target.value });
+                    }}
+                  />
+                </label>
+                <label>
+                  <Copy text={"Gender"} />
+                  <select
+                    value={filters.gender}
+                    onChange={(event) =>
+                      setFilters({ ...filters, gender: event.target.value })
+                    }
+                  >
+                    <option value="">
+                      <Copy text={"Lahat ng listings"} />
+                    </option>
+                    {Object.values(genderLabels).map((gender) => (
+                      <option key={gender} value={gender}>
+                        {t(gender)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {amenities.length > 0 && (
+                  <fieldset className="filter-amenities">
+                    <legend>Amenities</legend>
+                    <div className="flex flex-wrap gap-2">
+                      {amenities.map((amenity) => (
+                        <label className="amenity-choice" key={amenity}>
+                          <input
+                            type="checkbox"
+                            checked={filters.amenities.includes(amenity)}
+                            onChange={(event) =>
+                              setFilters({
+                                ...filters,
+                                amenities: event.target.checked
+                                  ? [...filters.amenities, amenity]
+                                  : filters.amenities.filter(
+                                      (item) => item !== amenity,
+                                    ),
+                              })
+                            }
+                          />{" "}
+                          <AmenityIcon value={amenity} /> {t(amenity)}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
+                <button
+                  className="button button-outline clear-filters"
+                  type="button"
+                  disabled={!hasFilters}
+                  onClick={clear}
+                >
+                  <Copy text={"I-clear ang filters"} />
+                </button>
+                {filters.min &&
+                  filters.max &&
+                  Number(filters.min) > Number(filters.max) && (
+                    <p className="filter-amenities" role="status">
+                      <Copy
+                        text={
+                          "Dapat mas mataas o katumbas ng minimum ang maximum rent."
+                        }
+                      />
+                    </p>
+                  )}
+              </div>
+            </details>
           </div>
-        </details>
-      </section>
-      <section className="results" aria-labelledby="results-title">
-        <h2 id="results-title" ref={resultsHeading}>
-          <Copy text={"Mga bedspace"} />
-        </h2>
-        <div className="flex flex-wrap gap-2 my-3">
-          {view !== "all" && (
-            <button
-              className="button button-outline"
-              onClick={() => setView("all")}
-            >
-              {t("Lahat", "All")}
-            </button>
-          )}
-          <button
-            className="button button-outline"
-            onClick={() => setView(view === "recent" ? "all" : "recent")}
-            aria-pressed={view === "recent"}
-          >
-            {t("Kamakailang tiningnan", "Recently viewed")}
-          </button>
-        </div>
+        )}
         {geoStatus === "error" && (
           <p className="muted" role="status">
             {t(
@@ -408,9 +535,6 @@ export function ListingSearch({
             )}
           </p>
         )}
-        <p className="muted" role="status">
-          {results.length} {results.length === 1 ? "listing" : "listings"}
-        </p>
         {showMap && (
           <div className="panel section-panel mb-3">
             {ordered.some((listing) => listing.point) ? (
@@ -433,7 +557,7 @@ export function ListingSearch({
             {ordered.map((listing) => (
               <article className="listing-card panel" key={listing.slug}>
                 <Link
-                  href={`/listings/${listing.slug}/`}
+                  href={`/listings/${listing.slug}/${date ? `?date=${date}` : ""}`}
                   className="listing-photo"
                   aria-label={listing.name}
                 >
@@ -443,25 +567,12 @@ export function ListingSearch({
                   />
                   {listing.adminVisited && <VerifiedBadge demo={!listing.id} />}
                 </Link>
+                <SaveListing slug={listing.slug} compact />
                 <div className="card-body">
-                  <p className="price">
-                    {listing.price === null ? (
-                      <span>
-                        <Copy text={"Walang rent na nakalagay"} />
-                      </span>
-                    ) : (
-                      <>
-                        {formatPrice(listing.price)}{" "}
-                        <span>
-                          <Copy text={"/ buwan"} />
-                        </span>
-                      </>
-                    )}
-                  </p>
                   <h3>
                     <Link
                       className="listing-title-link"
-                      href={`/listings/${listing.slug}/`}
+                      href={`/listings/${listing.slug}/${date ? `?date=${date}` : ""}`}
                     >
                       {listing.name}
                     </Link>
@@ -492,7 +603,21 @@ export function ListingSearch({
                       </span>
                     )}
                   </div>
-                  <SaveListing slug={listing.slug} />
+                  <p className="price">
+                    {listing.price === null ? (
+                      <span>
+                        <Copy text={"Walang rent na nakalagay"} />
+                      </span>
+                    ) : (
+                      <>
+                        {formatPrice(listing.price)}{" "}
+                        <span>
+                          <Copy text={"/ buwan"} />
+                        </span>
+                      </>
+                    )}
+                  </p>
+
                   <div className="card-bottom">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <CalendarDays size={15} aria-hidden="true" />
@@ -512,7 +637,7 @@ export function ListingSearch({
             <h3>
               {hasFilters
                 ? t("Walang tugma sa filters")
-                : view === "saved"
+                : favorites || view === "saved"
                   ? t(
                       "Wala ka pang naka-save.",
                       "You haven’t saved any listings yet.",
@@ -528,15 +653,16 @@ export function ListingSearch({
               <button
                 type="button"
                 className="button button-primary"
-                onClick={() => {
-                  setFilters(emptyFilters);
-                  setView("all");
-                }}
+                onClick={clear}
               >
                 {hasFilters
                   ? t("I-clear ang filters")
                   : t("Tingnan lahat", "View all listings")}
               </button>
+            ) : favorites ? (
+              <Link href="/#search" className="button button-primary">
+                {t("Maghanap ng bedspace", "Find a bedspace")}
+              </Link>
             ) : null}
           </div>
         )}

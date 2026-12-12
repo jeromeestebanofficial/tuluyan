@@ -43,15 +43,15 @@ export default async function Home() {
   const listings = demo ? [] : await getPublicListings();
   return (
     <div className="shell home">
-      {demo && (
-        <p className="demo-banner">
-          <Copy text={"Demo lang · Fictional ang mga listing na ito."} />
-        </p>
-      )}
       {demo ? (
         <DemoListingSearch now={now} today={manilaDate()} />
       ) : (
-        <ListingSearch listings={listings} now={now} />
+        <ListingSearch listings={listings} now={now} today={manilaDate()} />
+      )}
+      {demo && (
+        <p className="demo-banner">
+          <Copy text="Demo lang · Fictional ang mga listing na ito." />
+        </p>
       )}
       <section className="safety-note mt-4" aria-labelledby="browse-safety">
         <ShieldAlert size={22} className="shrink-0" aria-hidden="true" />

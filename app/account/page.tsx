@@ -1,43 +1,33 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Copy } from "../../components/language";
 import { ownerClient } from "../../src/lib/supabase-server";
+import { LanguageSettings } from "../../components/language-settings";
 
 export default async function AccountPage() {
   const client = await ownerClient();
-  const session = await client?.auth.getUser();
+  if (client && !(await client.auth.getUser()).data.user) redirect("/login/");
   return (
-    <div className="shell inner-page">
-      <section className="panel section-panel">
+    <div className="shell inner-page auth-page">
+      <section className="panel section-panel owner-auth">
         <h1>
-          <Copy text="Account" />
+          <Copy text="Mga setting" en="Settings" />
         </h1>
-        <div className="flex flex-wrap gap-2 mt-3">
-          <Link
-            className="button button-primary"
-            href={session?.data.user ? "/owner/" : "/owner/login/"}
-          >
-            <Copy
-              text={session?.data.user ? "Owner dashboard" : "Mag-log in"}
-            />
+        <LanguageSettings />
+        <div className="flex flex-wrap gap-2 mt-4">
+          <Link className="button button-outline" href="/favorites/">
+            <Copy text="Mga paborito" en="Favorites" />
           </Link>
-          <Link className="button button-primary" href="/bookings/">
-            <Copy text="Mga booking ko" />
-          </Link>
-          <Link className="button button-outline" href="/admin/">
-            <Copy text="Admin access" />
+          <Link className="button button-outline" href="/bookings/">
+            <Copy text="Mga booking ko" en="My bookings" />
           </Link>
         </div>
-        <p className="muted mt-3">
-          <Copy text="Makikita sa Hanap ang mga naka-save at kamakailang tiningnang listing." />
+        <p className="muted mt-4">
+          <Copy
+            text="Sa browser na ito naka-save ang mga paboritong listing. Wala pang automatic search alerts."
+            en="Favorites are saved in this browser. Automatic search alerts aren’t available yet."
+          />
         </p>
-        <div className="mt-4">
-          <button className="button button-outline" disabled>
-            <Copy text="Search alerts" />
-          </button>
-          <p className="muted">
-            <Copy text="Wala pang automatic alerts para sa saved searches." />
-          </p>
-        </div>
       </section>
     </div>
   );

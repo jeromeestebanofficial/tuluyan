@@ -132,10 +132,11 @@ function Panorama({ photo }: { photo: Photo }) {
       {show && (
         <div
           className="panorama-view mt-2"
-          ref={node}
           hidden={error}
           aria-label={t("360° panorama viewer", "360° panorama viewer")}
-        />
+        >
+          <div className="panorama-canvas" ref={node} />
+        </div>
       )}
       {show && error && (
         <p role="status" className="muted">

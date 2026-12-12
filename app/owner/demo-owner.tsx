@@ -13,7 +13,7 @@ import {
   RoomEditor,
   RoomForm,
 } from "./house-forms";
-import { OwnerHeader, OwnerNav } from "./owner-parts";
+import { OwnerHeader } from "./owner-parts";
 import { PhotoUpload } from "./photo-upload";
 import { Stats } from "./stats/stats";
 import { Tracker } from "./tenants/tracker";
@@ -54,7 +54,6 @@ export function DemoOwner({
               ? "Owner stats"
               : (house?.name ?? "Owner dashboard")
         }
-        demo
       />
       <p className="demo-banner">
         <Copy
@@ -80,27 +79,20 @@ export function DemoOwner({
           </button>
         ) : (
           <>
-            <Link className="button button-outline" href="/owner/login/">
+            <Link className="button button-outline" href="/login/?next=owner">
               <Copy text={"Demo owner login"} />
             </Link>
-            <Link
-              className="button button-outline"
-              href="/owner/login/?mode=signup"
-            >
+            <Link className="button button-outline" href="/signup/?next=owner">
               <Copy text={"Demo owner signup"} />
             </Link>
           </>
         )}
-        <Link className="button button-outline" href="/admin/">
-          Demo admin
-        </Link>
       </div>
       {sessionError && (
         <p role="alert" className="form-error">
           <Copy text={"Hindi ma-update ang demo session."} />
         </p>
       )}
-      <OwnerNav />
       {page === "vacancy" && !houseId && (
         <DemoOwnerDaily data={data} today={today} now={now} />
       )}
@@ -187,7 +179,7 @@ export function DemoOwner({
             </p>
           )
         ) : (
-          <div className="owner-dashboard-grid">
+          <div className="owner-dashboard-grid" id="owner-properties">
             <section className="panel section-panel">
               <h2>
                 <Copy text={"Mga house ko"} />

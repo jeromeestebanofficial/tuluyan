@@ -3,7 +3,7 @@ import { listingTimestamp } from "../../../src/lib/public-listings";
 import { manilaDate } from "../../../lib/rent";
 import { loadRentals, requireRentalOwner } from "../../../src/lib/rent-owner";
 import { DemoOwner } from "../demo-owner";
-import { OwnerHeader, OwnerNav } from "../owner-parts";
+import { OwnerHeader } from "../owner-parts";
 import { Stats } from "./stats";
 
 export const metadata: Metadata = {
@@ -38,7 +38,6 @@ export default async function StatsPage() {
   return (
     <div className="shell inner-page owner-page">
       <OwnerHeader title="Owner stats" />
-      <OwnerNav />
       <Stats
         data={data}
         today={today}

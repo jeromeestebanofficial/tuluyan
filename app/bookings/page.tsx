@@ -16,7 +16,7 @@ export default async function BookingsPage() {
   const {
     data: { user },
   } = await client.auth.getUser();
-  if (!user) redirect("/owner/login/?next=bookings");
+  if (!user) redirect("/login/?next=bookings");
   const workspace = await loadBookingWorkspace(client, { requester: user.id });
   return (
     <div className="shell inner-page">

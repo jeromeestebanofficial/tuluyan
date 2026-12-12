@@ -18,7 +18,7 @@ export const getOwnerSession = cache(async () => {
   ) {
     throw new Error("Could not verify owner session");
   }
-  if (!user) redirect("/owner/login/");
+  if (!user) redirect("/login/?next=owner");
 
   const { data: owner, error: ownerError } = await client
     .from("owners")

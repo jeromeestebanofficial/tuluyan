@@ -3,7 +3,7 @@ import { listingTimestamp } from "../../../src/lib/public-listings";
 import { manilaDate } from "../../../lib/rent";
 import { loadRentals, requireRentalOwner } from "../../../src/lib/rent-owner";
 import { DemoOwner } from "../demo-owner";
-import { OwnerHeader, OwnerNav } from "../owner-parts";
+import { OwnerHeader } from "../owner-parts";
 import { Tracker } from "./tracker";
 
 export const metadata: Metadata = {
@@ -21,7 +21,6 @@ export default async function TenantsPage() {
   return (
     <div className="shell inner-page owner-page">
       <OwnerHeader title="Tenants at rent" />
-      <OwnerNav />
       <Tracker data={data} today={today} />
     </div>
   );

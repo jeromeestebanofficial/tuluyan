@@ -1,18 +1,19 @@
 "use client";
 
-import { animate } from "motion";
-import { useEffect, useRef } from "react";
+import Image from "next/image";
 import { useLanguage } from "./language";
-import { ArrowRight, School } from "./solar-icons";
+import { ArrowRight } from "./solar-icons";
 import type { Listing } from "../lib/listings";
 
 function schoolName(school: string) {
   if (/Nueva Ecija University of Science and Technology/i.test(school))
     return "NEUST";
-  if (/Wesleyan University/i.test(school)) return "Wesleyan";
+  if (/Wesleyan University/i.test(school)) return "Wesleyan University";
   if (/PHINMA Araullo University/i.test(school)) return "PHINMA Araullo";
   return school;
 }
+
+const campusPhotos = ["brick", "garden", "modern"];
 
 export function SchoolPicker({
   listings,
@@ -24,78 +25,58 @@ export function SchoolPicker({
   onChange: (school: string) => void;
 }) {
   const { t } = useLanguage();
-  const field = useRef<HTMLDivElement>(null);
   const schools = [
-    ...new Set(listings.map((item) => item.school.trim()).filter(Boolean)),
-  ];
-  const selected = schools.indexOf(school);
-
-  useEffect(() => {
-    if (!field.current) return;
-    const reduce = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const x = selected < 0 ? 0 : [-22, 12, 33, -8][selected % 4];
-    const y = selected < 0 ? 0 : [9, -5, 12][selected % 3];
-    const animation = animate(
-      field.current,
-      { transform: `translate3d(${x}%, ${y}%, 0)` },
-      {
-        ...(reduce
-          ? { duration: 0 }
-          : { type: "spring", stiffness: 160, damping: 23, mass: 0.9 }),
-      },
-    );
-    return () => {
-      animation.stop();
-    };
-  }, [selected]);
+    ...new Set(listings.map((item) => item.school).filter(Boolean)),
+  ].slice(0, 3);
+  if (!schools.length) return null;
 
   return (
-    <section className="school-hero" aria-labelledby="home-title">
-      <div className="school-ground" ref={field} aria-hidden="true" />
-      <h1 id="home-title">
-        {t("Bedspace malapit sa school", "Bedspaces near your school")}
-      </h1>
-      {!schools.length && (
-        <p>
-          {t(
-            "Maghanap gamit ang city, barangay, o landmark.",
-            "Search by city, barangay, or landmark.",
-          )}
-        </p>
-      )}
-      {!!schools.length && (
-        <div
-          className="school-options"
-          role="group"
-          aria-label={t("Pumili ng school", "Choose a school")}
-        >
-          {schools.map((name) => {
-            const campus = listings.find(
-              (listing) => listing.school.trim() === name,
-            );
-            return (
-              <button
-                type="button"
-                className="school-option"
-                key={name}
-                aria-pressed={school === name}
-                onClick={() => onChange(school === name ? "" : name)}
-              >
-                <span className="school-icon">
-                  <School size={24} />
-                </span>
+    <section className="destinations" aria-labelledby="destination-title">
+      <div className="section-head">
+        <div>
+          <h2 id="destination-title">
+            {t("Maghanap ayon sa school", "Explore by school")}
+          </h2>
+          <p>
+            {t(
+              "Pumili ng school para makita ang mga bedspace sa paligid.",
+              "Choose a school to see nearby bedspaces.",
+            )}
+          </p>
+        </div>
+      </div>
+      <div className="destination-grid">
+        {schools.map((name, index) => {
+          const campus = listings.find((listing) => listing.school === name);
+          return (
+            <button
+              type="button"
+              key={name}
+              className="destination-card"
+              aria-pressed={school === name}
+              onClick={() => onChange(school === name ? "" : name)}
+            >
+              <Image
+                src={`/discover/campus-${campusPhotos[index]}.webp`}
+                alt=""
+                title={t("Larawang ilustrasyon", "Illustrative photo")}
+                width={510}
+                height={510}
+              />
+              <span className="destination-caption">
                 <span>
                   <strong>{schoolName(name)}</strong>
                   <small>{campus?.city}</small>
                 </span>
-                <ArrowRight size={18} className="school-arrow" />
-              </button>
-            );
-          })}
-        </div>
-      )}
+                <ArrowRight size={18} aria-hidden="true" />
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="muted mt-2 text-xs">
+        {t("Mga larawang ilustrasyon.", "Illustrative photos.")}
+      </p>
     </section>
   );
 }

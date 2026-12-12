@@ -8,6 +8,7 @@ import {
   addMonths,
   bookableBeds,
   staysOverlap,
+  isBookingDate,
   type CalendarRow,
 } from "../lib/booking";
 import { formatDate } from "../lib/listings";
@@ -20,6 +21,7 @@ export function ReservationForm({
   today,
   initialRoom,
   initialBed,
+  initialDate,
   signedIn,
   action = requestBooking,
   demo = false,
@@ -30,6 +32,7 @@ export function ReservationForm({
   today: string;
   initialRoom?: string;
   initialBed?: string;
+  initialDate?: string;
   signedIn: boolean;
   action?: OwnerAction;
   demo?: boolean;
@@ -42,14 +45,21 @@ export function ReservationForm({
       : (rooms.keys().next().value ?? ""),
   );
   const [bed, setBed] = useState(initialBed ?? "");
-  const [start, setStart] = useState(today);
+  const latest = addDays(today, 365);
+  const [start, setStart] = useState(
+    isBookingDate(initialDate) && initialDate >= today && initialDate <= latest
+      ? initialDate
+      : today,
+  );
   const [months, setMonths] = useState(1);
   const [people, setPeople] = useState(1);
   const [sent, setSent] = useState(false);
   const roomRows = rows.filter((row) => row.room_id === room);
   const beds = new Map(roomRows.map((row) => [row.bed_id, row.bed_name]));
   const until =
-    start && Number.isFinite(Date.parse(start)) ? addMonths(start, months) : "";
+    isBookingDate(start) && start >= today && start <= latest
+      ? addMonths(start, months)
+      : "";
   const possible = until ? bookableBeds(roomRows, start, until) : [];
   const roomCapacity = bed ? 1 : beds.size;
   const feasible =
@@ -135,7 +145,7 @@ export function ReservationForm({
             <input
               type="date"
               min={today}
-              max={addDays(today, 365)}
+              max={latest}
               required
               value={start}
               onChange={(event) => setStart(event.target.value)}
@@ -191,7 +201,7 @@ export function ReservationForm({
         {!signedIn ? (
           <Link
             className="button button-primary mt-3"
-            href={`/owner/login/?${new URLSearchParams({ next: "bookings", listing: slug, room, bed })}`}
+            href={`/login/?${new URLSearchParams({ next: "bookings", listing: slug, room, bed, date: start })}`}
           >
             {t("Mag-log in para mag-reserve", "Sign in to reserve")}
           </Link>
@@ -261,7 +271,7 @@ export function ReservationForm({
         <h2>{t("Calendar ng availability", "Availability calendar")}</h2>
         <Calendar
           rows={roomRows.filter((row) => !bed || row.bed_id === bed)}
-          date={start || today}
+          date={until ? start : today}
           roomMode={!bed}
         />
       </section>

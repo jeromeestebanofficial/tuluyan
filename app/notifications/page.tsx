@@ -19,7 +19,7 @@ export default async function NotificationsPage() {
   const {
     data: { user },
   } = await client.auth.getUser();
-  if (!user) redirect("/owner/login/?next=bookings");
+  if (!user) redirect("/login/?next=notifications");
   const expired = await client.rpc("expire_my_bookings");
   if (expired.error) throw new Error("Could not expire reservations");
   const { data, error } = await client

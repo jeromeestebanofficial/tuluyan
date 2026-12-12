@@ -104,6 +104,6 @@ export function useLanguage() {
   };
 }
 
-export function Copy({ text }: { text: string }) {
-  return useLanguage().t(text);
+export function Copy({ text, en }: { text: string; en?: string }) {
+  return useLanguage().t(text, en);
 }

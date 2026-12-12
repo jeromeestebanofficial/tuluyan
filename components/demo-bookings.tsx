@@ -133,11 +133,13 @@ export function DemoReservation({
   today,
   room,
   bed,
+  date,
 }: {
   slug: string;
   today: string;
   room?: string;
   bed?: string;
+  date?: string;
 }) {
   const rentals = useDemoRentals(today);
   const data = parse(store.useValue());
@@ -156,6 +158,7 @@ export function DemoReservation({
         today={today}
         initialRoom={room}
         initialBed={bed}
+        initialDate={date}
         signedIn={Boolean(applicant)}
         action={async (_, form) => {
           const requester = demoApplicant();
@@ -230,10 +233,7 @@ export function DemoBookings({
   const { t } = useLanguage();
   if (mode === "tenant" && !applicant)
     return (
-      <Link
-        className="button button-primary"
-        href="/owner/login/?next=bookings"
-      >
+      <Link className="button button-primary" href="/login/?next=bookings">
         {t("Mag-log in para mag-reserve", "Sign in to reserve")}
       </Link>
     );
@@ -314,6 +314,24 @@ export function DemoNotifications() {
   const role = useDemoRole();
   const applicant = useDemoApplicant();
   const { t } = useLanguage();
+  if (!role)
+    return (
+      <section className="panel section-panel grid gap-3">
+        <h1>{t("Notifications")}</h1>
+        <p className="muted">
+          {t(
+            "Mag-sign in para makita ang mga mensahe at abiso.",
+            "Sign in to see your messages and notifications.",
+          )}
+        </p>
+        <Link
+          className="button button-primary w-fit"
+          href="/login/?next=notifications"
+        >
+          {t("Mag-sign in", "Sign in")}
+        </Link>
+      </section>
+    );
   const name = role === "owner" ? owner : applicant;
   const items = data.notices.filter((item) => item.user === name);
   return (

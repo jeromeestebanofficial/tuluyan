@@ -9,13 +9,14 @@ Tuluyan is a boarding-house and bedspace finder for the Philippines. It uses Nex
 
 With either Supabase variable empty, the public pages show labeled fictional listings and simulated contact buttons. The owner dashboard, rent tracker, stats, and admin also run with fictional data. Demo edits and recorded view and tap counts stay in the current browser. A configured but unreachable backend shows a load error.
 
-- `/` opens with schools from published listings. Search supports PSGC areas, schools and landmarks, keywords, price, gender, vacancy, amenities, map view, and distance sorting.
+- `/` opens with search by school or city, date, and budget, plus school destinations from published listings. The move-in date carries through to the reservation calendar, which checks availability for the selected room and stay length. Search also supports PSGC areas, landmarks, gender, vacancy, amenities, in-person verification, map view, and distance sorting.
+- `/favorites/` opens the listings saved in the current browser.
 - `/listings/sampaguita-house/` shows an example detail page in demo mode. Each listing has its own share metadata and social image.
 - `/owner/post/` opens the three-step photo or paste → details → review and publish flow.
 - `/bookings/`, `/owner/bookings/`, and `/notifications/` show the renter’s requests, the owner’s inbox, and in-app updates.
-- `/owner/` opens the dashboard or, when Supabase is configured, redirects signed-out owners to `/owner/login/`. Owners can manage houses, rooms, beds and photos and adjust each room’s vacancy.
-- `/owner/login/` offers a browser-only demo login and sign-up with a fictional `@example.test` email when Supabase is unconfigured. The guest owner workspace remains available.
-- `/admin/` checks the admin role. In demo mode, sign out of the demo owner session and use the demo admin entry button.
+- `/owner/` opens the dashboard or, when Supabase is configured, redirects signed-out owners to `/login/`. Owners can manage houses, rooms, beds and photos and adjust each room’s vacancy.
+- `/login/` and `/signup/` support Google and email with Supabase configured. Choose Student or Owner at signup. In demo mode, use a fictional `@example.test` email to try either role. The guest owner workspace remains available.
+- The avatar menu includes **Admin panel** for admins. `/admin/` verifies the role on the server. In demo mode, visiting `/admin/` directly lets you try moderation against fictional data.
 - `/owner/tenants/` manages tenant assignments, rent terms, move-outs, monthly balances, and receipts. It opens SMS drafts and copies Taglish reminder text for Messenger conversations.
 - `/owner/stats/` shows recorded listing views and contact taps, occupancy across managed beds, and rent collected this month.
 
@@ -47,8 +48,23 @@ Run `npm run build` and `npm exec -- next start` to serve the production build. 
    On an existing installation, apply migrations 6 and 7 before rolling out the app revision. Validate against a synthetic staging copy first. Migration 6 preserves location text and backfills known Cabanatuan, Nueva Ecija, Central Luzon, and matched barangay codes.
 
    `supabase/seed.sql` contains synthetic data for local testing. Keep production unseeded.
-4. Under **Authentication → Sign In / Providers**, enable Email and Password. In **URL Configuration**, set the Site URL to your canonical origin and allow the exact `<SITE_URL>/owner/confirm/` URL. The callback can include a booking return query string. Test owner and renter confirmation on staging. Add the corresponding localhost callback only when testing that project locally. If email confirmation is enabled, keep the standard `{{ .ConfirmationURL }}` template and configure your chosen email delivery. The PKCE confirmation link must open in the browser that began sign-up. Newly signed-in owners create a profile from their dashboard.
-5. To grant admin access, create or invite the operator through Supabase Auth. Copy that user's UUID from **Authentication → Users**. As a database operator, insert it into `public.profiles` with `role = 'admin'` (for example `insert into public.profiles (user_id, role) values ('<auth-user-uuid>', 'admin');`). The app checks the row at `/admin/` and on every admin write. Remove that profile row to revoke the role.
+4. Under **Authentication → Sign In / Providers**, enable Email. In **URL Configuration**, set the Site URL to your canonical origin and allow `<SITE_URL>/owner/confirm/`. The callback can carry a reservation return query. Add the localhost callback only to the local or staging project used for testing. If confirmation is enabled, keep the standard `{{ .ConfirmationURL }}` template and open the confirmation link in the browser that began signup.
+5. Enable Google in **Authentication → Sign In / Providers**. In Google Cloud, create a Web application OAuth client, add the Tuluyan origin under **Authorized JavaScript origins**, and add the Supabase callback URL shown in the provider settings (typically `https://<project-ref>.supabase.co/auth/v1/callback`) as an authorized redirect URI. Store its client ID and secret in the Supabase Google provider settings. Keep the Tuluyan callback from step 4 on the Supabase redirect allowlist. Test Google signup and email confirmation with fictional users on staging.
+
+### Give Jerome admin access
+
+1. Have Jerome create and confirm his Tuluyan account using the sign-in method he will use on the site.
+2. In the matching Supabase project's **Authentication → Users**, copy Jerome’s user UUID. Run the following in the SQL Editor as an authorized database operator, replacing the placeholder with that UUID.
+
+   ```sql
+   insert into public.profiles (user_id, role)
+   values ('<jerome-auth-user-uuid>', 'admin')
+   on conflict (user_id) do update set role = excluded.role;
+   ```
+
+3. Have Jerome sign out and sign back in. He lands on `/admin/` and sees **Admin panel** in his avatar menu. Delete his row from `public.profiles` to revoke access. The app and the database verify this row for admin actions.
+
+Student and Owner signup choices are stored in Auth user metadata for navigation. An existing owner profile continues to identify a legacy owner. New owners complete their profile from the dashboard. Admin access comes from the database role above, and existing owner and booking policies still govern data access.
 
 The owner dashboard uses the signed-in user's session and row-level security. Houses, rooms, and beds have separate publication switches. An admin can hide a house until another admin publishes it, even if the owner sets the house to published in the meantime. An admin should record verification only after visiting in person. The ₱399 monthly plan stores its tier, paid-through date, and the latest manual GCash or cash record. It has no checkout or automatic billing.
 
@@ -75,7 +91,7 @@ Use the migration to install the exact bucket and policies together. In **Storag
 - Filipino is the default. The header language chooser saves the browser preference and writes the signed-in user’s Auth profile metadata. Admin roles still come from the operator-controlled profiles table.
 - The bundled PSGC snapshot contains 18 regions, 82 provinces, 1,656 cities, municipalities and Manila subdistricts, and 42,010 barangays. Metro Manila and independent areas are grouped under a regional entry because they have no province. Public maps use owner-selected points snapped to a 0.02° grid. Browser geolocation stays on the device for sorting. Map tiles load on demand. Listings without a pin continue to work with text search and an area map link.
 - The paste parser runs in the browser. It shows contact hints separately and generates editable public copy. Price hints use one displayed rent per comparable published listing in the same city, with sample size. Duplicate warnings compare the owner’s recent houses by title and rent or by an exact source-photo hash. The warning can be overridden. Smart publishing uploads into a private draft, then the publish RPC commits the house, beds and photo references in one transaction. After a failed upload, retry from the same form to reuse uploaded files.
-- Native share and the Messenger app depend on device support. Desktop Messenger uses a copied link. Favorites and recent history stay in the browser. The search-alert control states that automated alerts are unavailable. Listing reports contain a reason code and are visible to admins. Repeated reports of the same reason for a listing are coalesced within an hour.
+- Native share and the Messenger app depend on device support. Desktop Messenger uses a copied link. Favorites and recent history stay in the browser. Account settings explain that automated search alerts are unavailable. Listing reports contain a reason code and are visible to admins. Repeated reports of the same reason for a listing are coalesced within an hour.
 - Applicants select dates, duration, occupants and a specific bed or available beds within a room. Pending requests expire after 48 hours. Opening an inbox records expiry and notifications, and attempting a decision also checks expiry. Date ranges include move-in and exclude checkout. Approval locks candidate beds and a GiST exclusion constraint rejects overlapping allocations. Cancellation releases booking holds. Occupied beds remain occupied until the rent tracker records a move-out. Public vacancy excludes beds with an upcoming hold. The anonymous calendar exposes date states without names or contact details.
 - Approved applicants can see the owner’s private booking phone and directions. Public contact options still require the owner’s opt-in. Renters and owners can message on a booking and flag a dispute for admin review. On move-in, an owner can add the approved tenant and manually record deposit or advance notes in the rent tracker.
 - In-app notifications keep a recipient, event kind, booking ID, creation time and read timestamp in the booking_notifications table. A future mail worker should resolve a verified Auth address on a trusted backend and deduplicate by notification ID. This release sends booking updates in-app. Payments and deposits are arranged directly with the owner.
@@ -91,7 +107,7 @@ Use the migration to install the exact bucket and policies together. In **Storag
 | PSGC snapshot | Bundled from @aivangogh/ph-address 2026.2.4 under MIT. See [the bundled license](lib/data/PSGC-LICENSE.txt). Repackaged as region, province and city tuples with barangays grouped by city. |
 | OpenStreetMap | ODbL data © OpenStreetMap contributors. Standard tiles are used under the OpenStreetMap tile usage policy. |
 
-Design review used frontend-ui-engineering, design-taste-frontend and the no-slop-ui checklist. The homepage starts with the school picker and search. The single accent, data-driven labels and school-only background animation reconcile the requested motion with the existing directory workflow. SVG icons are local, and mapping and panorama code load on demand.
+Campus illustrations, the hero room, and fictional listing imagery are generated for Tuluyan. Listing photos in connected environments come from owners’ published uploads. Mapping and panorama viewers load on demand.
 
 ## Vercel deployment guide
 

@@ -8,7 +8,10 @@ import {
   listingTimestamp,
 } from "../../../src/lib/public-listings";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ date?: string }>;
+};
 
 export const dynamic = "force-dynamic";
 
@@ -40,12 +43,18 @@ export async function generateMetadata({ params }: Props) {
   };
 }
 
-export default async function ListingPage({ params }: Props) {
+export default async function ListingPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const now = listingTimestamp();
+  const { date } = await searchParams;
+  const today = manilaDate();
   if (!supabaseConfig())
-    return <DemoListingDetail slug={slug} now={now} today={manilaDate()} />;
+    return (
+      <DemoListingDetail slug={slug} now={now} today={today} date={date} />
+    );
   const listing = await getPublicListing(slug);
   if (!listing) notFound();
-  return <ListingDetail listing={listing} now={now} />;
+  return (
+    <ListingDetail listing={listing} now={now} today={today} date={date} />
+  );
 }

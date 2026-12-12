@@ -49,9 +49,7 @@ export function AdminGate({ status }: { status: "signed-out" | "forbidden" }) {
         </p>
         <Link
           className="button button-outline mt-3"
-          href={
-            status === "signed-out" ? "/owner/login/?next=admin" : "/owner/"
-          }
+          href={status === "signed-out" ? "/login/?next=admin" : "/owner/"}
         >
           {status === "signed-out" ? (
             <Copy text={"Mag-log in"} />
@@ -185,7 +183,7 @@ export function AdminDashboard({
 
   return (
     <div className="shell inner-page owner-page">
-      <OwnerHeader title="Admin dashboard" demo={demo} />
+      <OwnerHeader title="Admin dashboard" />
       {demo && (
         <p className="demo-banner">
           <Copy
