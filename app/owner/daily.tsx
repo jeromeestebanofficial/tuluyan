@@ -139,7 +139,11 @@ export function OwnerDaily({
             >
               {(pending) => (
                 <>
-                  <input type="hidden" name="rent_month" value={month} />
+                  <input
+                    type="hidden"
+                    name="rent_month"
+                    value={month.slice(0, 7)}
+                  />
                   <input type="hidden" name="received_on" value={today} />
                   <input type="hidden" name="method" value="other" />
                   <SaveButton pending={pending}>

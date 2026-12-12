@@ -89,32 +89,34 @@ function LocationField({
   const [text, setText] = useState(initial);
   const { t } = useLanguage();
   return (
-    <label>
-      {label}
-      <input
-        value={text}
-        list={id}
-        disabled={disabled}
-        required={required}
-        autoComplete="off"
-        placeholder={t("Mag-type para maghanap", "Type to search")}
-        onChange={(event) => {
-          const next = event.target.value;
-          setText(next);
-          const matches = options.filter(
-            ([, name]) => name.toLowerCase() === next.toLowerCase(),
-          );
-          const selected =
-            options.find(([code]) => code === next) ??
-            (matches.length === 1 ? matches[0] : undefined);
-          event.target.setCustomValidity(
-            required && next && !selected
-              ? t("Pumili sa listahan.", "Choose from the list.")
-              : "",
-          );
-          if (selected || !next) change(selected?.[0] ?? "");
-        }}
-      />
+    <div className="location-field">
+      <label>
+        {label}
+        <input
+          value={text}
+          list={id}
+          disabled={disabled}
+          required={required}
+          autoComplete="off"
+          placeholder={t("Mag-type para maghanap", "Type to search")}
+          onChange={(event) => {
+            const next = event.target.value;
+            setText(next);
+            const matches = options.filter(
+              ([, name]) => name.toLowerCase() === next.toLowerCase(),
+            );
+            const selected =
+              options.find(([code]) => code === next) ??
+              (matches.length === 1 ? matches[0] : undefined);
+            event.target.setCustomValidity(
+              required && next && !selected
+                ? t("Pumili sa listahan.", "Choose from the list.")
+                : "",
+            );
+            if (selected || !next) change(selected?.[0] ?? "");
+          }}
+        />
+      </label>
       <datalist id={id}>
         {options.map(([code, name]) => (
           <option
@@ -129,6 +131,6 @@ function LocationField({
           </option>
         ))}
       </datalist>
-    </label>
+    </div>
   );
 }

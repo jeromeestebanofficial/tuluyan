@@ -36,6 +36,7 @@ export function VirtualTour({ listing }: { listing: Listing }) {
       <div className="detail-photo">
         <ListingPhoto photo={photo} theme={listing.theme} eager />
       </div>
+      {photo?.roomLabel && <p className="muted mt-1">{photo.roomLabel}</p>}
       {photo?.panorama && <Panorama key={photo.url} photo={photo} />}
       {photos.length > 1 && (
         <div className="tour-thumbs" aria-label={t("Mga photo", "Photos")}>
