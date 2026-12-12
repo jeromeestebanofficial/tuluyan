@@ -13,6 +13,7 @@ import { VirtualTour } from "./virtual-tour";
 import { AmenityIcon } from "./amenity-icon";
 import { ListingView } from "./listing-view";
 import { ContactButtons } from "./contact-buttons";
+import { WaitlistButton } from "./waitlist-button";
 import { Confirmation, VacancyText, VerifiedBadge } from "./listing-parts";
 import { addDays, bookingReturnPath, isBookingDate } from "../lib/booking";
 import { formatPrice, type Listing } from "../lib/listings";
@@ -80,7 +81,7 @@ export function ListingDetail({
             className="panel section-panel"
             aria-labelledby="amenities-title"
           >
-            <h2 id="amenities-title">Amenities</h2>
+            <h2 id="amenities-title"><Copy text="Amenities" /></h2>
             {!listing.amenities.length && (
               <p className="muted mt-2">
                 <Copy text={"Walang nakalistang amenities."} />
@@ -260,21 +261,27 @@ export function ListingDetail({
               )}
             </p>
 
-            <label className="reserve-date">
-              <Copy text="Petsa ng paglipat" en="Move-in date" />
-              <input
-                name="date"
-                type="date"
-                defaultValue={moveIn}
-                min={today}
-                max={latest}
-                required
-              />
-            </label>
-            <button type="submit" className="button button-primary">
-              <CalendarDays size={18} aria-hidden="true" />{" "}
-              <Copy text="Mag-reserve" en="Reserve" />
-            </button>
+            {listing.beds ? (
+              <>
+                <label className="reserve-date">
+                  <Copy text="Petsa ng paglipat" en="Move-in date" />
+                  <input
+                    name="date"
+                    type="date"
+                    defaultValue={moveIn}
+                    min={today}
+                    max={latest}
+                    required
+                  />
+                </label>
+                <button type="submit" className="button button-primary">
+                  <CalendarDays size={18} aria-hidden="true" />{" "}
+                  <Copy text="Mag-reserve" en="Reserve" />
+                </button>
+              </>
+            ) : (
+              <WaitlistButton slug={listing.slug} />
+            )}
             <a className="button button-outline" href="#contact">
               <Copy text="Mensahe sa owner" en="Message owner" />
             </a>

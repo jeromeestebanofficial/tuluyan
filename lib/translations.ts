@@ -48,6 +48,7 @@ const copy: Record<string, [fil: string, en: string]> = {
     "Amenities (isa bawat linya)",
     "Amenities (one per line)",
   ],
+  Amenities: ["Mga gamit at serbisyo", "Amenities"],
   Available: ["Bakante", "Available"],
   "Available ang bed": ["Available ang bed", "Bed is available"],
   "Backend not configured.": [
@@ -167,6 +168,7 @@ const copy: Record<string, [fil: string, en: string]> = {
     "Deposit at advance notes",
     "Deposit and advance notes",
   ],
+  Dashboard: ["Buod", "Dashboard"],
   Description: ["Detalye", "Description"],
   "Display name": ["Pangalan sa profile", "Display name"],
   "Due at overdue": ["Due at overdue", "Due and overdue"],

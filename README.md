@@ -4,7 +4,7 @@ Hi, I'm Jerome Esteban. Tuluyan is my personal project: a boarding house and bed
 
 **Live demo:** https://tuluyan-two.vercel.app
 
-![Tuluyan home page](docs/screenshots/home.png)
+![Tuluyan home page](docs/screenshots/desktop-home.jpg)
 
 ## Why I built this
 
@@ -22,7 +22,7 @@ Finding a boarding house or bedspace near school usually means asking around, sc
 - Student and owner accounts with Supabase Auth (Google and email)
 - Demo mode with fictional listings when Supabase is not configured
 
-![Listing page](docs/screenshots/listing.png)
+![Listing page](docs/screenshots/desktop-detail.jpg)
 
 ## Stack
 
