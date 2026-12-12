@@ -6,7 +6,12 @@ import { demoStore, readDemoJson } from "../../lib/demo-store";
 const role = demoStore("tuluyan-demo-role", true);
 const applicant = demoStore("tuluyan-demo-applicant", true);
 const accounts = demoStore("tuluyan-demo-accounts");
-type Account = { email: string; salt: string; hash: string };
+type Account = {
+  email: string;
+  salt: string;
+  hash: string;
+  role?: "owner" | "tenant";
+};
 
 export const useDemoRole = role.useValue;
 export const demoRole = role.read;
@@ -63,6 +68,13 @@ export async function authenticateDemo(
   try {
     const users = readDemoJson<Account[]>(accounts.read(), []);
     const member = users.find((account) => account.email === email);
+    const accountRole =
+      form.get("mode") === "signup"
+        ? form.get("role") === "owner"
+          ? "owner"
+          : "tenant"
+        : (member?.role ??
+          (form.get("next") === "bookings" ? "tenant" : "owner"));
     if (form.get("mode") === "signup") {
       if (member) return { error: "May demo account na para sa email na ito." };
       const salt = crypto.randomUUID();
@@ -70,14 +82,16 @@ export async function authenticateDemo(
       const latest = readDemoJson<Account[]>(accounts.read(), []);
       if (latest.some((account) => account.email === email))
         return { error: "May demo account na para sa email na ito." };
-      accounts.write(JSON.stringify([...latest, { email, salt, hash }]));
+      accounts.write(
+        JSON.stringify([...latest, { email, salt, hash, role: accountRole }]),
+      );
     } else if (
       !member ||
       member.hash !== (await proof(password, member.salt))
     ) {
       return { error: "Pakisuri ang demo email at password." };
     }
-    if (form.get("next") === "bookings") {
+    if (accountRole === "tenant") {
       applicant.write(email);
       setDemoRole("tenant");
     } else setDemoRole("owner");

@@ -188,7 +188,7 @@ export function Tracker({
   return (
     <div className="owner-dashboard-grid">
       <div className="grid min-w-0 content-start gap-5">
-        <section className="panel section-panel">
+        <section className="panel section-panel" id="rent-tracker">
           <h2>
             <Copy text={"Rent ngayong buwan ·"} /> {month}
           </h2>
@@ -247,7 +247,7 @@ export function Tracker({
             ))}
           </ul>
         </section>
-        <section className="panel section-panel">
+        <section className="panel section-panel" id="add-tenant">
           <h2>
             <Copy text={"Magdagdag ng tenant"} />
           </h2>
@@ -264,7 +264,7 @@ export function Tracker({
           )}
         </section>
       </div>
-      <section className="panel section-panel">
+      <section className="panel section-panel" id="tenant-records">
         <h2>
           <Copy text={"Tenants at payment history"} />
         </h2>

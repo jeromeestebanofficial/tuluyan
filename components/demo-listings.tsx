@@ -34,6 +34,21 @@ export function publicDemoListings(
           })),
         })),
       );
+      const photos = [...house.photos]
+        .sort((a, b) => a.sort_order - b.sort_order)
+        .flatMap((photo) =>
+          photo.is_published && photo.url
+            ? [
+                {
+                  url: photo.url,
+                  alt: photo.alt_text,
+                  panorama: photo.is_panorama,
+                  roomLabel: photo.room_label,
+                },
+              ]
+            : [],
+        );
+      const fixture = listings.some((item) => item.slug === house.slug);
       return {
         ...vacancy,
         rooms: vacancy.rooms.map((item, index) => ({
@@ -81,32 +96,38 @@ export function publicDemoListings(
         theme:
           listings.find((listing) => listing.slug === house.slug)?.theme ??
           "sage",
-        photos: [...house.photos]
-          .sort((a, b) => a.sort_order - b.sort_order)
-          .flatMap((photo) =>
-            photo.is_published && photo.url
-              ? [
-                  {
-                    url: photo.url,
-                    alt: photo.alt_text,
-                    panorama: photo.is_panorama,
-                    roomLabel: photo.room_label,
-                  },
-                ]
-              : [],
-          ),
+        photos:
+          photos.length || !fixture
+            ? photos
+            : [
+                {
+                  url: `/discover/${house.slug}.webp`,
+                  alt: "Sample photo of a fictional student room",
+                  panorama: false,
+                  roomLabel: "",
+                },
+              ],
       };
     });
 }
 
 type Props = { today: string; now: number };
 
-export function DemoListingSearch({ today, now }: Props) {
+export function DemoListingSearch({
+  today,
+  now,
+  favorites,
+}: Props & { favorites?: boolean }) {
   const data = useDemoRentals(today);
   const reserved = useDemoReservedIds(data);
   const { houses } = data;
   return (
-    <ListingSearch listings={publicDemoListings(houses, reserved)} now={now} />
+    <ListingSearch
+      listings={publicDemoListings(houses, reserved)}
+      now={now}
+      today={today}
+      favorites={favorites}
+    />
   );
 }
 
@@ -114,14 +135,18 @@ export function DemoListingDetail({
   today,
   now,
   slug,
-}: Props & { slug: string }) {
+  date,
+}: Props & { slug: string; date?: string }) {
   const data = useDemoRentals(today);
   const reserved = useDemoReservedIds(data);
   const { houses } = data;
   const listing = publicDemoListings(houses, reserved).find(
     (item) => item.slug === slug,
   );
-  if (listing) return <ListingDetail listing={listing} now={now} />;
+  if (listing)
+    return (
+      <ListingDetail listing={listing} now={now} today={today} date={date} />
+    );
   return (
     <div className="shell inner-page">
       <section className="panel section-panel">

@@ -53,6 +53,15 @@ export function bookingPhone(raw: string) {
   return /^\+[1-9]\d{7,14}$/.test(phone) ? phone : null;
 }
 
+export function isBookingDate(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^\d{4}-\d\d-\d\d$/.test(value) &&
+    Number.isFinite(Date.parse(value)) &&
+    new Date(value).toISOString().slice(0, 10) === value
+  );
+}
+
 export function bookingFields(form: FormData) {
   const field = (name: string) => String(form.get(name) ?? "").trim();
   const start = field("start_on");
@@ -62,9 +71,7 @@ export function bookingFields(form: FormData) {
   const phone = bookingPhone(field("phone"));
   const note = field("note");
   if (
-    !/^\d{4}-\d\d-\d\d$/.test(start) ||
-    !Number.isFinite(Date.parse(start)) ||
-    new Date(start).toISOString().slice(0, 10) !== start ||
+    !isBookingDate(start) ||
     !Number.isInteger(months) ||
     months < 1 ||
     months > 12 ||
@@ -116,6 +123,7 @@ export function bookingReturnPath(
   slug: unknown,
   room?: unknown,
   bed?: unknown,
+  date?: unknown,
 ) {
   if (
     typeof slug !== "string" ||
@@ -128,5 +136,6 @@ export function bookingReturnPath(
     query.set("room", room);
   if (typeof bed === "string" && /^[a-z0-9-]{1,60}$/i.test(bed))
     query.set("bed", bed);
+  if (isBookingDate(date)) query.set("date", date);
   return `/listings/${slug}/reserve/${query.size ? `?${query}` : ""}`;
 }

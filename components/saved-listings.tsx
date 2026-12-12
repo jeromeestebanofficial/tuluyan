@@ -21,13 +21,24 @@ export function trackRecent(slug: string) {
   } catch {}
 }
 
-export function SaveListing({ slug }: { slug: string }) {
+export function SaveListing({
+  slug,
+  compact = false,
+}: {
+  slug: string;
+  compact?: boolean;
+}) {
   const { t } = useLanguage();
   const selected = readSlugs(favorites.useValue()).includes(slug);
   return (
     <button
       type="button"
-      className="button button-outline save-listing"
+      className={`button button-outline save-listing${compact ? " favorite-float" : ""}`}
+      aria-label={
+        selected
+          ? t("Alisin sa paborito", "Remove from favorites")
+          : t("I-save sa paborito", "Save to favorites")
+      }
       aria-pressed={selected}
       onClick={() => {
         try {
@@ -38,7 +49,7 @@ export function SaveListing({ slug }: { slug: string }) {
       }}
     >
       <Heart size={18} aria-hidden="true" />
-      {selected ? t("Naka-save", "Saved") : t("I-save", "Save")}
+      {!compact && (selected ? t("Naka-save", "Saved") : t("I-save", "Save"))}
     </button>
   );
 }

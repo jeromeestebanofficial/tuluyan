@@ -58,6 +58,7 @@ export const emptyFilters = {
   max: "",
   gender: "",
   amenities: [] as string[],
+  verified: false,
 };
 
 export function filterListings(
@@ -74,6 +75,7 @@ export function filterListings(
     nearby,
     vacancy,
     keyword,
+    verified,
   } = filters;
   const lower = (text: string) => text.toLocaleLowerCase("en-PH").trim();
   const areaLevels = ["region", "province", "city", "barangay"] as const;
@@ -83,6 +85,7 @@ export function filterListings(
   const near = lower(nearby ?? "");
   return listings.filter(
     (listing) =>
+      (!verified || listing.adminVisited) &&
       areaLevels.every(
         (level) =>
           !location?.[level] || listing.location?.[level] === location[level],

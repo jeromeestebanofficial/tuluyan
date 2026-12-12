@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getOwnerSession } from "../../src/lib/owner";
 import { OwnerSetup } from "./house-forms";
-import { OwnerHeader, OwnerNav } from "./owner-parts";
+import { OwnerHeader } from "./owner-parts";
 import { Confirmation, VacancyText } from "../../components/listing-parts";
 import { listingTimestamp } from "../../src/lib/public-listings";
 import { manilaDate } from "../../lib/rent";
@@ -33,7 +33,9 @@ export default async function OwnerDashboard({
     return (
       <div className="shell inner-page">
         <OwnerHeader title="Owner dashboard" />
-        <OwnerSetup />
+        <div id="owner-properties">
+          <OwnerSetup />
+        </div>
       </div>
     );
 
@@ -63,7 +65,6 @@ export default async function OwnerDashboard({
   return (
     <div className="shell inner-page owner-page">
       <OwnerHeader title="Owner dashboard" />
-      <OwnerNav />
       <OwnerDaily
         data={rentals}
         today={booking.today}

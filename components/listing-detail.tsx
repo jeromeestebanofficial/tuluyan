@@ -14,17 +14,25 @@ import { AmenityIcon } from "./amenity-icon";
 import { ListingView } from "./listing-view";
 import { ContactButtons } from "./contact-buttons";
 import { Confirmation, VacancyText, VerifiedBadge } from "./listing-parts";
+import { addDays, bookingReturnPath, isBookingDate } from "../lib/booking";
 import { formatPrice, type Listing } from "../lib/listings";
 
 export function ListingDetail({
   listing,
   now,
+  today,
+  date,
 }: {
   listing: Listing;
   now: number;
+  today: string;
+  date?: string;
 }) {
+  const latest = addDays(today, 365);
+  const moveIn =
+    isBookingDate(date) && date >= today && date <= latest ? date : today;
   return (
-    <div className="shell inner-page">
+    <div className="shell inner-page detail-page">
       <Link href="/" className="back-link">
         <ArrowLeft size={17} aria-hidden="true" />{" "}
         <Copy text={"Balik sa search"} />
@@ -35,36 +43,32 @@ export function ListingDetail({
           <Copy text={"Demo lang · Fictional ang listing na ito."} />
         </p>
       )}
+      <section className="detail-heading" aria-labelledby="detail-title">
+        <div className="flex flex-wrap items-center gap-2">
+          {listing.adminVisited && <VerifiedBadge demo={!listing.id} />}
+          <span className="pill neutral">
+            <Copy text={listing.gender} />
+          </span>
+          {listing.hasPanorama && <span className="pill neutral">360°</span>}
+        </div>
+        <h1 id="detail-title" className="mt-3">
+          {listing.name}
+        </h1>
+        <p className="mt-2 flex items-start gap-2">
+          <MapPin size={18} className="mt-0.5 shrink-0" aria-hidden="true" />{" "}
+          {[listing.barangay, listing.city, listing.landmark]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+        <p className="muted mt-3">{listing.school}</p>
+      </section>
       <div className="detail-layout">
-        <div className="grid min-w-0 gap-5">
+        <div className="detail-content grid min-w-0 gap-5">
           <VirtualTour listing={listing} />
-          <section
-            className="panel section-panel detail-intro"
-            aria-labelledby="detail-title"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              {listing.adminVisited && <VerifiedBadge demo={!listing.id} />}
-              <span className="pill neutral">
-                <Copy text={listing.gender} />
-              </span>
-              {listing.hasPanorama && (
-                <span className="pill neutral">360°</span>
-              )}
-            </div>
-            <h1 id="detail-title" className="mt-3">
-              {listing.name}
-            </h1>
-            <p className="mt-2 flex items-start gap-2">
-              <MapPin
-                size={18}
-                className="mt-0.5 shrink-0"
-                aria-hidden="true"
-              />{" "}
-              {[listing.barangay, listing.city, listing.landmark]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-            <p className="muted mt-3">{listing.school}</p>
+          <section className="panel section-panel">
+            <h2>
+              <Copy text="Tungkol sa bedspace" en="About this bedspace" />
+            </h2>
             <p className="muted my-4">{listing.description}</p>
             <ListingActions
               id={listing.id}
@@ -126,19 +130,16 @@ export function ListingDetail({
               ))}
             </ul>
           </section>
-        </div>
-        <div className="grid min-w-0 content-start gap-5">
-          <section className="detail-primary">
-            <Link
-              className="button button-primary"
-              href={`/listings/${listing.slug}/reserve/`}
-            >
-              <CalendarDays size={18} />
-              <Copy text="Mag-reserve" />
-            </Link>
-            <a className="button button-outline" href="#contact">
-              <Copy text="Magtanong sa owner" />
-            </a>
+          <section className="panel section-panel">
+            <h2>
+              <Copy text="Mga review" en="Reviews" />
+            </h2>
+            <p className="muted mt-2">
+              <Copy
+                text="Wala pang mga review sa Tuluyan para sa listing na ito."
+                en="There are no Tuluyan reviews for this listing yet."
+              />
+            </p>
           </section>
           <section
             className="panel section-panel detail-vacancy"
@@ -147,20 +148,6 @@ export function ListingDetail({
             <h2 id="vacancy-title">
               <Copy text={"Vacancy"} />
             </h2>
-            <p className="price mt-2">
-              {listing.price === null ? (
-                <span>
-                  <Copy text={"Walang rent na nakalagay"} />
-                </span>
-              ) : (
-                <>
-                  {formatPrice(listing.price)}{" "}
-                  <span>
-                    <Copy text={"/ buwan bawat bed"} />
-                  </span>
-                </>
-              )}
-            </p>
             <p className={`pill mt-3 ${listing.beds ? "vacancy" : "neutral"}`}>
               <BedDouble size={16} aria-hidden="true" />{" "}
               <VacancyText count={listing.beds} />
@@ -184,7 +171,12 @@ export function ListingDetail({
                         <div className="flex flex-wrap gap-2 mt-2">
                           <Link
                             className="button button-outline"
-                            href={`/listings/${listing.slug}/reserve/?room=${room.id}`}
+                            href={bookingReturnPath(
+                              listing.slug,
+                              room.id,
+                              undefined,
+                              moveIn,
+                            )}
                           >
                             <Copy text="I-reserve ang room" />
                           </Link>
@@ -192,7 +184,12 @@ export function ListingDetail({
                             <Link
                               className="button button-outline"
                               key={bed.id}
-                              href={`/listings/${listing.slug}/reserve/?room=${room.id}&bed=${bed.id}`}
+                              href={bookingReturnPath(
+                                listing.slug,
+                                room.id,
+                                bed.id,
+                                moveIn,
+                              )}
                             >
                               {bed.label}
                               {bed.reserved && (
@@ -241,6 +238,48 @@ export function ListingDetail({
             />
           </section>
         </div>
+        <aside className="reserve-sidebar">
+          <form
+            className="panel reserve-card"
+            action={bookingReturnPath(listing.slug)}
+            method="get"
+            aria-label="Reservation"
+          >
+            <p className="price">
+              {listing.price === null ? (
+                <span>
+                  <Copy text={"Walang rent na nakalagay"} />
+                </span>
+              ) : (
+                <>
+                  {formatPrice(listing.price)}{" "}
+                  <span>
+                    <Copy text={"/ buwan bawat bed"} />
+                  </span>
+                </>
+              )}
+            </p>
+
+            <label className="reserve-date">
+              <Copy text="Petsa ng paglipat" en="Move-in date" />
+              <input
+                name="date"
+                type="date"
+                defaultValue={moveIn}
+                min={today}
+                max={latest}
+                required
+              />
+            </label>
+            <button type="submit" className="button button-primary">
+              <CalendarDays size={18} aria-hidden="true" />{" "}
+              <Copy text="Mag-reserve" en="Reserve" />
+            </button>
+            <a className="button button-outline" href="#contact">
+              <Copy text="Mensahe sa owner" en="Message owner" />
+            </a>
+          </form>
+        </aside>
       </div>
     </div>
   );

@@ -10,6 +10,7 @@ import {
   resolveLanguage,
 } from "../lib/language";
 import { ownerClient } from "../src/lib/supabase-server";
+import { getAccountRole } from "../src/lib/account";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -36,6 +37,7 @@ export default async function RootLayout({
     session?.data.user?.user_metadata.language,
   );
   const user = session?.data.user;
+  const role = client && user ? await getAccountRole(client, user) : null;
   const unread =
     user && client
       ? await client
@@ -52,7 +54,12 @@ export default async function RootLayout({
           <a className="skip-link" href="#main-content">
             <Copy text="Skip to content" />
           </a>
-          <Header unread={unread?.count ?? 0} />
+          <Header
+            unread={unread?.count ?? 0}
+            role={role}
+            initial={user?.email?.charAt(0).toUpperCase()}
+            demo={!supabaseConfig()}
+          />
           <main id="main-content" tabIndex={-1}>
             {children}
           </main>

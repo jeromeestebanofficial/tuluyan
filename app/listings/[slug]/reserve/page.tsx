@@ -13,10 +13,10 @@ export default async function ReservePage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ room?: string; bed?: string }>;
+  searchParams: Promise<{ room?: string; bed?: string; date?: string }>;
 }) {
   const { slug } = await params;
-  const { room, bed } = await searchParams;
+  const { room, bed, date } = await searchParams;
   const today = manilaDate();
   const client = await ownerClient();
   const title = (
@@ -28,7 +28,13 @@ export default async function ReservePage({
     return (
       <div className="shell inner-page">
         {title}
-        <DemoReservation slug={slug} today={today} room={room} bed={bed} />
+        <DemoReservation
+          slug={slug}
+          today={today}
+          room={room}
+          bed={bed}
+          date={date}
+        />
       </div>
     );
   const [listing, session] = await Promise.all([
@@ -47,6 +53,7 @@ export default async function ReservePage({
         today={today}
         initialRoom={room}
         initialBed={bed}
+        initialDate={date}
         signedIn={Boolean(session.data.user)}
       />
     </div>

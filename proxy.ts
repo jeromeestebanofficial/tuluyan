@@ -8,6 +8,13 @@ export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   if (!config) return response;
 
+  if (
+    !request.cookies
+      .getAll()
+      .some(({ name }) => /^sb-.*-auth-token(?:\.\d+)?$/.test(name))
+  )
+    return response;
+
   const client = createServerClient<Database>(config.url, config.key, {
     cookies: {
       getAll: () => request.cookies.getAll(),
@@ -28,6 +35,10 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/",
+    "/favorites/:path*",
+    "/login/:path*",
+    "/signup/:path*",
     "/owner/:path*",
     "/admin/:path*",
     "/bookings/:path*",
