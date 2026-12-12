@@ -34,12 +34,16 @@ type House = PublishedRow & {
   amenities: string[];
   house_rules: string[];
   vacancy_confirmed_on: string | null;
+  messenger_handle: string | null;
+  public_phone: string | null;
   admin_visited_at: string | null;
 };
 
 type Room = PublishedRow & {
   house_id: string;
   label: string;
+  is_open: boolean;
+  vacancy_confirmed_at: string | null;
 };
 
 type Bed = PublishedRow & {
@@ -65,7 +69,8 @@ type Payment = OwnedRow & {
 
 type Photo = PublishedRow & {
   house_id: string;
-  url: string;
+  url: string | null;
+  storage_path: string | null;
   alt_text: string;
   sort_order: number;
 };
@@ -74,7 +79,12 @@ type InquiryEvent = {
   id: string;
   owner_id: string;
   house_id: string;
-  event_type: "inquiry_received" | "inquiry_answered";
+  event_type:
+    | "inquiry_received"
+    | "inquiry_answered"
+    | "contact_messenger"
+    | "contact_call"
+    | "contact_sms";
   occurred_at: string;
 };
 
@@ -148,7 +158,7 @@ export type Database = {
       >;
       photos: Table<
         Photo,
-        "owner_id" | "house_id" | "url" | "alt_text",
+        "owner_id" | "house_id" | "alt_text",
         [ParentKey<"photos_house_id_owner_id_fkey", "house_id", "houses">]
       >;
       inquiry_events: Table<
@@ -165,6 +175,14 @@ export type Database = {
     };
     Views: Record<never, never>;
     Functions: {
+      confirm_room_vacancy: {
+        Args: { room_id: string; available: boolean };
+        Returns: undefined;
+      };
+      record_contact_tap: {
+        Args: { listing_id: string; channel: string };
+        Returns: undefined;
+      };
       record_house_visit: {
         Args: { house_id: string };
         Returns: undefined;
