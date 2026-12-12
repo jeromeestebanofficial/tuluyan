@@ -11,14 +11,17 @@ export async function POST(request: Request) {
   if (
     typeof body?.id !== "string" ||
     !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(body.id) ||
-    !["messenger", "call", "sms"].includes(body.channel)
+    !["messenger", "call", "sms", "view"].includes(body.channel)
   ) {
     return new Response(null, { status: 400 });
   }
 
-  const { error } = await client.rpc("record_contact_tap", {
-    listing_id: body.id,
-    channel: body.channel,
-  });
+  const { error } =
+    body.channel === "view"
+      ? await client.rpc("record_listing_view", { listing_id: body.id })
+      : await client.rpc("record_contact_tap", {
+          listing_id: body.id,
+          channel: body.channel,
+        });
   return new Response(null, { status: error ? 503 : 204 });
 }

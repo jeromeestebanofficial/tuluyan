@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getOwnerSession } from "../../src/lib/owner";
 import { HouseForm, OwnerSetup } from "./house-forms";
-import { BackendMissing, OwnerHeader } from "./owner-parts";
+import { OwnerHeader, OwnerNav } from "./owner-parts";
+import { Confirmation } from "../../components/listing-parts";
+import { listingTimestamp } from "../../src/lib/public-listings";
+import { manilaDate } from "../../lib/rent";
+import { summarizeVacancy, vacancyLabel } from "../../lib/vacancy";
+import { DemoOwner } from "./demo-owner";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +22,9 @@ export default async function OwnerDashboard({
   searchParams: Promise<{ cleanup?: string }>;
 }) {
   const session = await getOwnerSession();
-  if (!session) return <BackendMissing />;
+  const now = listingTimestamp();
+  if (!session)
+    return <DemoOwner page="vacancy" today={manilaDate()} now={now} />;
   if (!session.owner)
     return (
       <div className="shell inner-page">
@@ -29,7 +36,9 @@ export default async function OwnerDashboard({
   const { client, owner } = session;
   const { data: houses, error } = await client
     .from("houses")
-    .select("id, name, slug, barangay, city, is_published")
+    .select(
+      "id, name, slug, barangay, city, is_published, rooms(label, is_open, vacancy_confirmed_at, beds(is_available, monthly_rent_centavos))",
+    )
     .eq("owner_id", owner.id)
     .order("created_at", { ascending: false });
   if (error) throw new Error("Could not load owner houses");
@@ -37,6 +46,7 @@ export default async function OwnerDashboard({
   return (
     <div className="shell inner-page owner-page">
       <OwnerHeader title="Owner dashboard" />
+      <OwnerNav />
       {(await searchParams).cleanup === "failed" && (
         <p role="alert" className="form-error">
           Nabura ang house. May photo file na hindi nabura sa Storage.
@@ -51,31 +61,49 @@ export default async function OwnerDashboard({
             </p>
           )}
           <ul className="owner-house-list">
-            {houses.map((house) => (
-              <li key={house.id}>
-                <h3>{house.name}</h3>
-                <p className="muted text-sm">
-                  Brgy. {house.barangay}, {house.city} ·{" "}
-                  {house.is_published ? "Published" : "Draft"}
-                </p>
-                <div className="flex flex-wrap gap-2 mt-2">
-                  <Link
-                    className="button button-primary"
-                    href={`/owner/houses/${house.id}/`}
-                  >
-                    I-manage
-                  </Link>
-                  {house.is_published && (
+            {houses.map((house) => {
+              const vacancy = summarizeVacancy(house.rooms);
+              return (
+                <li key={house.id}>
+                  <h3>{house.name}</h3>
+                  <p className="muted text-sm">
+                    Brgy. {house.barangay}, {house.city} ·{" "}
+                    {house.is_published ? "Published" : "Draft"}
+                  </p>
+                  <p className="mt-2 text-sm">{vacancyLabel(vacancy.beds)}</p>
+                  <ul className="muted text-sm">
+                    {house.rooms.map((room) => (
+                      <li
+                        key={room.label}
+                        className="flex flex-wrap items-center gap-2"
+                      >
+                        <span>{room.label} ·</span>
+                        <Confirmation
+                          confirmed={room.vacancy_confirmed_at}
+                          now={now}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="flex flex-wrap gap-2 mt-2">
                     <Link
-                      className="button button-outline"
-                      href={`/listings/${house.slug}/`}
+                      className="button button-primary"
+                      href={`/owner/houses/${house.id}/`}
                     >
-                      Tingnan ang listing
+                      I-manage
                     </Link>
-                  )}
-                </div>
-              </li>
-            ))}
+                    {house.is_published && (
+                      <Link
+                        className="button button-outline"
+                        href={`/listings/${house.slug}/`}
+                      >
+                        Tingnan ang listing
+                      </Link>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </section>
         <section className="panel section-panel">

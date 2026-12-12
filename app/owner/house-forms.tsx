@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { formatDate, genderLabels } from "../../lib/listings";
+import { genderLabels } from "../../lib/listings";
 import {
   OwnerForm,
   SaveButton,
@@ -16,6 +16,7 @@ import {
   saveRoom,
   setRoomVacancy,
 } from "./actions";
+import { VacancyControls } from "./vacancy-controls";
 
 type Tables = Database["public"]["Tables"];
 type House = Tables["houses"]["Row"];
@@ -268,10 +269,12 @@ function BedForm({
   houseId,
   roomId,
   bed,
+  occupied = false,
 }: {
   houseId: string;
   roomId: string;
   bed?: Bed;
+  occupied?: boolean;
 }) {
   return (
     <OwnerForm
@@ -308,6 +311,8 @@ function BedForm({
             <input
               type="checkbox"
               name="is_available"
+              key={String(bed?.is_available)}
+              disabled={occupied}
               defaultChecked={bed?.is_available ?? true}
             />{" "}
             Available ang bed
@@ -333,50 +338,24 @@ export function RoomEditor({
   houseId,
   room,
   beds,
+  occupied,
+  now,
 }: {
   houseId: string;
   room: Room;
   beds: Bed[];
+  occupied: string[];
+  now: number;
 }) {
-  const available = room.is_open
-    ? beds.filter((bed) => bed.is_available).length
-    : 0;
   return (
     <article className="owner-subpanel">
       <h3 id={`room-${room.id}`}>{room.label}</h3>
-      <p className="muted text-sm">
-        {room.is_open ? "Open ang vacancy" : "Closed ang vacancy"} · {available}{" "}
-        of {beds.length} beds available
-      </p>
-      <p className="muted text-sm">
-        {room.vacancy_confirmed_at
-          ? `Last confirmed ${formatDate(room.vacancy_confirmed_at)}`
-          : "Wala pang kumpirmasyon"}
-      </p>
-      <OwnerForm action={setRoomVacancy.bind(null, houseId, room.id)}>
-        {(pending) => (
-          <div className="flex flex-wrap gap-2">
-            <button
-              className="button button-outline"
-              type="submit"
-              name="open"
-              value={String(!room.is_open)}
-              disabled={pending}
-            >
-              {room.is_open ? "Isara ang vacancy" : "Buksan ang vacancy"}
-            </button>
-            <button
-              className="button button-outline"
-              type="submit"
-              name="open"
-              value={String(room.is_open)}
-              disabled={pending}
-            >
-              I-confirm ulit
-            </button>
-          </div>
-        )}
-      </OwnerForm>
+      <VacancyControls
+        room={{ ...room, beds }}
+        occupied={occupied}
+        now={now}
+        action={setRoomVacancy.bind(null, houseId, room.id)}
+      />
       <details>
         <summary>Edit room</summary>
         <RoomForm houseId={houseId} room={room} />
@@ -390,10 +369,20 @@ export function RoomEditor({
         {beds.map((bed) => (
           <details className="owner-bed" key={bed.id}>
             <summary>
-              {bed.label} · {bed.is_available ? "Available" : "Unavailable"}
+              {bed.label} ·{" "}
+              {occupied.includes(bed.id)
+                ? "Occupied"
+                : bed.is_available
+                  ? "Available"
+                  : "Unavailable"}
               {!bed.is_published && " · Draft"}
             </summary>
-            <BedForm houseId={houseId} roomId={room.id} bed={bed} />
+            <BedForm
+              houseId={houseId}
+              roomId={room.id}
+              bed={bed}
+              occupied={occupied.includes(bed.id)}
+            />
             <DeleteForm
               action={removeRecord.bind(null, "beds", houseId, bed.id, room.id)}
               label="Burahin ang bed"

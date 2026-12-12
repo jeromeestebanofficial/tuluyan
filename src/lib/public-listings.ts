@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { demoVacancyCookie } from "../../lib/demo-rentals";
 import { cache } from "react";
 import { genderLabels, type Listing } from "../../lib/listings";
 import { listings } from "../../lib/mock-data";
@@ -78,9 +80,40 @@ export function listingTimestamp() {
   return Date.now();
 }
 
+async function getDemoListings() {
+  const raw = (await cookies()).get(demoVacancyCookie)?.value;
+  if (!raw) return listings;
+  try {
+    const entries: unknown = JSON.parse(decodeURIComponent(raw));
+    if (!Array.isArray(entries)) return listings;
+    return listings.map((listing) => {
+      const entry = entries.find((item) => item?.slug === listing.slug);
+      if (
+        !entry ||
+        !Number.isInteger(entry.count) ||
+        entry.count < 0 ||
+        entry.count > listing.beds + 2 ||
+        typeof entry.confirmed !== "string" ||
+        !Number.isFinite(Date.parse(entry.confirmed))
+      )
+        return listing;
+      return {
+        ...listing,
+        beds: entry.count,
+        confirmed: entry.confirmed,
+        rooms: [
+          { label: "Room A", beds: entry.count, confirmed: entry.confirmed },
+        ],
+      };
+    });
+  } catch {
+    return listings;
+  }
+}
+
 export async function getPublicListings() {
   const client = createSupabaseClient();
-  if (!client) return listings;
+  if (!client) return getDemoListings();
   const results: Listing[] = [];
   const pageSize = 100;
 
@@ -96,7 +129,10 @@ export async function getPublicListings() {
 
 export const getPublicListing = cache(async (slug: string) => {
   const client = createSupabaseClient();
-  if (!client) return listings.find((listing) => listing.slug === slug) ?? null;
+  if (!client)
+    return (
+      (await getDemoListings()).find((listing) => listing.slug === slug) ?? null
+    );
 
   const { data, error } = await publicQuery(client)
     .eq("slug", slug)

@@ -223,17 +223,28 @@ export async function setRoomVacancy(
   _state: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const open = form.get("open");
-  if (open !== "true" && open !== "false")
-    return { error: "Pumili ng vacancy status." };
+  const command = form.get("vacancy");
+  if (
+    typeof command !== "string" ||
+    !["open", "close", "confirm", "plus", "minus"].includes(command)
+  )
+    return { error: "Pumili ng vacancy action." };
   const context = await ownedRoom(houseId, roomId);
   if (!context) return missing;
-  const { error } = await context.client.rpc("confirm_room_vacancy", {
-    room_id: roomId,
-    available: open === "true",
-  });
+  const { error } =
+    command === "plus" || command === "minus"
+      ? await context.client.rpc("adjust_room_vacancy", {
+          room_id: roomId,
+          available: command === "plus",
+        })
+      : await context.client.rpc("confirm_room_vacancy", {
+          room_id: roomId,
+          available: command === "confirm" ? null : command === "open",
+        });
   if (error) return { error: "Hindi na-confirm ang vacancy." };
   refresh(houseId);
+  revalidatePath("/");
+  revalidatePath(`/listings/${context.house.slug}/`);
   return { notice: "Na-confirm ang vacancy." };
 }
 
@@ -278,6 +289,8 @@ export async function saveBed(
         .insert({ ...fields, room_id: roomId, owner_id: ownerId })
         .select("id")
         .single();
+  if (result.error?.code === "23514")
+    return { error: "May naka-assign na tenant sa bed na ito." };
   if (result.error) return errorMessage(result.error, "Hindi na-save ang bed.");
   if (!result.data) return missing;
   refresh(houseId);
