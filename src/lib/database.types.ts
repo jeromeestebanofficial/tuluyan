@@ -1,3 +1,8 @@
+import type {
+  BookingEvent,
+  BookingStatus,
+  CalendarRow,
+} from "../../lib/booking";
 import type { RentPayment, RentTenant } from "../../lib/rent";
 
 // PostgreSQL uuid, date, and timestamptz values are returned as strings.
@@ -36,6 +41,13 @@ type House = PublishedRow & {
   slug: string;
   name: string;
   city: string;
+  region_code: string | null;
+  province_code: string | null;
+  city_code: string | null;
+  barangay_code: string | null;
+  area_lat: number | null;
+  area_lng: number | null;
+  inclusions: string[];
   barangay: string;
   landmark: string;
   school: string;
@@ -64,7 +76,46 @@ type Bed = PublishedRow & {
   is_available: boolean;
 };
 
-type Tenant = OwnedRow & RentTenant;
+type Tenant = OwnedRow & RentTenant & { booking_id?: string | null };
+export type Booking = CreatedRow & {
+  requester_id: string;
+  owner_id: string | null;
+  house_id: string | null;
+  room_id: string | null;
+  requested_bed_id: string | null;
+  house_name: string;
+  room_name: string;
+  bed_name: string | null;
+  applicant_name: string;
+  phone: string;
+  applicant_message: string;
+  occupants: number;
+  duration_months: number;
+  move_in: string;
+  ends_on: string;
+  status: BookingStatus;
+  expired: boolean;
+  flagged: boolean;
+  expires_at: string;
+};
+export type BookingContact = {
+  house_id: string;
+  owner_id: string;
+  phone: string | null;
+  directions: string;
+};
+export type BookingMessage = CreatedRow & {
+  booking_id: string;
+  sender_id: string | null;
+  from_owner: boolean;
+  body: string;
+};
+export type BookingNotification = CreatedRow & {
+  user_id: string;
+  booking_id: string;
+  kind: BookingEvent;
+  read_at: string | null;
+};
 
 type Payment = OwnedRow & RentPayment;
 
@@ -74,6 +125,9 @@ type Photo = PublishedRow & {
   storage_path: string | null;
   alt_text: string;
   sort_order: number;
+  is_panorama: boolean;
+  room_label: string;
+  content_hash: string | null;
 };
 
 type InquiryEvent = {
@@ -124,7 +178,19 @@ type Table<Row, Required extends keyof Row, Relationships = []> = {
 export type Database = {
   public: {
     Tables: {
+      bookings: Table<Booking, never>;
+      booking_beds: Table<
+        { booking_id: string; bed_id: string; stay: string },
+        never
+      >;
+      booking_house_contacts: Table<BookingContact, "house_id" | "owner_id">;
+      booking_messages: Table<BookingMessage, never>;
+      booking_notifications: Table<BookingNotification, never>;
       owners: Table<Owner, "display_name">;
+      listing_reports: Table<
+        CreatedRow & { house_id: string; reason: string },
+        "house_id" | "reason"
+      >;
       owner_plans: Table<OwnerPlan, "owner_id" | "plan">;
       profiles: Table<Profile, "user_id" | "role">;
       houses: Table<
@@ -178,6 +244,58 @@ export type Database = {
     };
     Views: Record<never, never>;
     Functions: {
+      request_booking: {
+        Args: {
+          room: string;
+          bed: string | null;
+          start_on: string;
+          months: number;
+          people: number;
+          applicant: string;
+          contact_phone: string;
+          note: string;
+        };
+        Returns: string;
+      };
+      change_booking: {
+        Args: { booking: string; operation: string; body?: string };
+        Returns: string;
+      };
+      expire_my_bookings: { Args: Record<never, never>; Returns: undefined };
+      public_reserved_beds: {
+        Args: { listing_ids: string[] };
+        Returns: { bed_id: string }[];
+      };
+      listing_booking_calendar: {
+        Args: {
+          listing_id: string;
+          calendar_start: string;
+          calendar_end: string;
+        };
+        Returns: CalendarRow[];
+      };
+      publish_quick_listing: {
+        Args: {
+          listing_id: string;
+          rent_centavos: number;
+          bed_count: number;
+          available_count: number;
+          room_name: string;
+          gallery: {
+            path: string;
+            alt: string;
+            panorama: boolean;
+            room_label: string;
+            hash: string;
+          }[];
+        };
+        Returns: string;
+      };
+      report_listing: {
+        Args: { listing_id: string; report_reason: string };
+        Returns: boolean;
+      };
+
       confirm_room_vacancy: {
         Args: { room_id: string; available: boolean | null };
         Returns: undefined;

@@ -18,6 +18,11 @@ export type DemoData = Omit<RentalData, "houses"> & {
 };
 
 export const demoOwner = { id: "demo-owner", display_name: "Demo owner" };
+const demoBarangays: Record<string, string> = {
+  Bitas: "0304903016",
+  "Mabini Extension": "0304903046",
+  "Sumacab Este": "0304903094",
+};
 const created = "2026-01-01T00:00:00.000Z";
 
 export function demoRentals(today: string): DemoData {
@@ -28,6 +33,13 @@ export function demoRentals(today: string): DemoData {
     is_published: true,
     owner_id: demoOwner.id,
     created_at: created,
+    region_code: "0300000000",
+    province_code: "0304900000",
+    city_code: "0304903000",
+    barangay_code: demoBarangays[listing.barangay] ?? null,
+    area_lat: 15.48,
+    area_lng: 120.96,
+    inclusions: [],
     city: listing.city,
     barangay: listing.barangay,
     landmark: listing.landmark,

@@ -1,5 +1,8 @@
 "use client";
 
+import { Copy } from "./language";
+import { useLanguage } from "./language";
+
 import {
   startTransition,
   useActionState,
@@ -27,6 +30,7 @@ export function OwnerForm({
   confirm?: string;
   resetOnSuccess?: boolean;
 }) {
+  const { t } = useLanguage();
   const [state, dispatch, pending] = useActionState(action, {});
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -42,7 +46,7 @@ export function OwnerForm({
       className={`owner-form ${className}`}
       onSubmit={(event) => {
         event.preventDefault();
-        if (pending || (confirm && !window.confirm(confirm))) return;
+        if (pending || (confirm && !window.confirm(t(confirm)))) return;
         const form = event.currentTarget;
         const submitter = (event.nativeEvent as SubmitEvent).submitter;
         const data = new FormData(form, submitter);
@@ -52,12 +56,12 @@ export function OwnerForm({
       {children(pending)}
       {state.error && (
         <p className="form-error" role="alert">
-          {state.error}
+          {t(state.error)}
         </p>
       )}
       {state.notice && (
         <p className="muted text-sm" role="status">
-          {state.notice}
+          {t(state.notice)}
         </p>
       )}
     </form>
@@ -66,14 +70,14 @@ export function OwnerForm({
 
 export function SaveButton({
   pending,
-  children = "I-save",
+  children = <Copy text="I-save" />,
 }: {
   pending: boolean;
   children?: ReactNode;
 }) {
   return (
     <button type="submit" className="button button-primary" disabled={pending}>
-      {pending ? "Sandali…" : children}
+      {pending ? <Copy text={"Sandali…"} /> : children}
     </button>
   );
 }

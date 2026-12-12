@@ -1,34 +1,19 @@
 "use client";
 
+import { Copy } from "../../components/language";
 import { createBrowserClient } from "@supabase/ssr";
+import { useLanguage } from "../../components/language";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import type { Database } from "../../src/lib/database.types";
 import { PHOTO_BUCKET, supabaseConfig } from "../../src/lib/supabase";
 
+import {
+  compressPhoto,
+  photoDataUrl,
+  photoHash,
+} from "../../lib/photo-processing";
 import { saveDemoPhoto } from "./demo-data";
-
-const maxUpload = 2 * 1024 * 1024;
-
-async function compress(file: File, maxEdge: number) {
-  const image = await createImageBitmap(file);
-  try {
-    const canvas = document.createElement("canvas");
-    const scale = Math.min(1, maxEdge / Math.max(image.width, image.height));
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
-    const context = canvas.getContext("2d", { alpha: false });
-    if (!context) throw new Error("Canvas unavailable");
-    context.fillStyle = "#fff";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", 0.8),
-    );
-  } finally {
-    image.close();
-  }
-}
 
 export function PhotoUpload({
   houseId,
@@ -39,6 +24,7 @@ export function PhotoUpload({
   ownerId: string;
   demo?: boolean;
 }) {
+  const { t } = useLanguage();
   const router = useRouter();
   const uploading = useRef(false);
   const [pending, setPending] = useState(false);
@@ -56,6 +42,10 @@ export function PhotoUpload({
     const fields = new FormData(form);
     const file = fields.get("photo");
     const alt = String(fields.get("alt") ?? "").trim();
+    const roomLabel = String(fields.get("room_label") ?? "")
+      .trim()
+      .slice(0, 100);
+    const panorama = fields.has("panorama");
     if (
       !(file instanceof File) ||
       !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
@@ -75,24 +65,39 @@ export function PhotoUpload({
     setPending(true);
     setFeedback(undefined);
     try {
-      const photo = await compress(file, demo ? 640 : 1200).catch(() => null);
-      if (!photo || photo.size > maxUpload) {
+      const [photo, hash] = await Promise.all([
+        compressPhoto(
+          file,
+          panorama ? (demo ? 1600 : 3072) : demo ? 640 : 1600,
+          panorama,
+        ).catch(() => null),
+        photoHash(file),
+      ]);
+      if (!photo) {
         setFeedback({
-          text: "Hindi ma-compress ang photo. Subukan ang mas maliit na JPEG, PNG, o WebP.",
+          text: panorama
+            ? "Kailangan ng 2:1 equirectangular photo para sa 360°."
+            : "Hindi ma-compress ang photo. Subukan ang mas maliit na JPEG, PNG, o WebP.",
           error: true,
         });
         return;
       }
       if (demo) {
-        const url = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result));
-          reader.onerror = reject;
-          reader.readAsDataURL(photo);
-        });
-        const result = saveDemoPhoto(houseId, url, alt, fields.has("is_published"));
+        const url = await photoDataUrl(photo);
+        const result = saveDemoPhoto(
+          houseId,
+          url,
+          alt,
+          fields.has("is_published"),
+          panorama,
+          roomLabel,
+          hash,
+        );
         if (!result.error) form.reset();
-        setFeedback({ text: result.error ?? "Na-upload na ang photo.", error: Boolean(result.error) });
+        setFeedback({
+          text: result.error ?? "Na-upload na ang photo.",
+          error: Boolean(result.error),
+        });
         return;
       }
       if (!config) return;
@@ -115,6 +120,9 @@ export function PhotoUpload({
         house_id: houseId,
         storage_path: path,
         alt_text: alt,
+        is_panorama: panorama,
+        room_label: roomLabel,
+        content_hash: hash,
         is_published: fields.has("is_published"),
       });
       if (error) {
@@ -151,7 +159,7 @@ export function PhotoUpload({
   return (
     <form className="owner-form mt-3" onSubmit={upload} aria-busy={pending}>
       <label>
-        House photo
+        <Copy text={"House photo"} />
         <input
           name="photo"
           required
@@ -160,26 +168,34 @@ export function PhotoUpload({
         />
       </label>
       <label>
-        Maikling description ng photo
+        <Copy text={"Maikling description ng photo"} />
         <input name="alt" required maxLength={160} />
       </label>
+      <label>
+        <Copy text={"Floor o room label (optional)"} />
+        <input name="room_label" maxLength={100} />
+      </label>
       <label className="owner-check">
-        <input type="checkbox" name="is_published" defaultChecked /> Ipakita sa
-        public listing
+        <input name="panorama" type="checkbox" />{" "}
+        <Copy text={"360° panorama (2:1)"} />
+      </label>
+      <label className="owner-check">
+        <input type="checkbox" name="is_published" defaultChecked />{" "}
+        <Copy text={"Ipakita sa public listing"} />
       </label>
       <button
         className="button button-primary"
         type="submit"
         disabled={pending}
       >
-        {pending ? "Nag-a-upload…" : "I-upload"}
+        {pending ? <Copy text={"Nag-a-upload…"} /> : <Copy text={"I-upload"} />}
       </button>
       {feedback && (
         <p
           className={feedback.error ? "form-error" : "muted"}
           role={feedback.error ? "alert" : "status"}
         >
-          {feedback.text}
+          {t(feedback.text)}
         </p>
       )}
     </form>

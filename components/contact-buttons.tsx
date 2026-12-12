@@ -1,6 +1,7 @@
 "use client";
 
-import { MessageCircle, MessageSquare, Phone } from "lucide-react";
+import { Copy, useLanguage } from "./language";
+import { MessageCircle, MessageSquare, Phone } from "./solar-icons";
 import { useState } from "react";
 import { logDemoInquiry } from "../lib/demo-metrics";
 import type { Listing } from "../lib/listings";
@@ -10,7 +11,8 @@ export function ContactButtons({
   messenger,
   phone,
 }: Pick<Listing, "id" | "messenger" | "phone">) {
-  const [status, setStatus] = useState("Demo contact buttons");
+  const { t } = useLanguage();
+  const [status, setStatus] = useState<{ name: string; logged: boolean }>();
   const contacts = [
     {
       channel: "messenger" as const,
@@ -33,7 +35,11 @@ export function ContactButtons({
   ];
   const visible = id ? contacts.filter((contact) => contact.href) : contacts;
   if (!visible.length)
-    return <p className="muted mt-2">Wala pang contact details.</p>;
+    return (
+      <p className="muted mt-2">
+        <Copy text={"Wala pang contact details."} />
+      </p>
+    );
 
   return (
     <>
@@ -42,7 +48,7 @@ export function ContactButtons({
           const className = `button ${channel === "messenger" ? "button-primary" : "button-outline"}`;
           const content = (
             <>
-              <Icon size={17} aria-hidden="true" /> {name}
+              <Icon size={17} aria-hidden="true" /> {t(name)}
             </>
           );
           return id && href ? (
@@ -70,9 +76,7 @@ export function ContactButtons({
               key={channel}
               onClick={() => {
                 const logged = logDemoInquiry(channel);
-                setStatus(logged
-                  ? `Demo ${name} tap recorded. Walang na-contact.`
-                  : `Demo ${name}. Hindi na-save ang tap sa browser.`);
+                setStatus({ name, logged });
               }}
             >
               {content}
@@ -82,7 +86,20 @@ export function ContactButtons({
       </div>
       {!id && (
         <p className="muted mt-3 text-sm" role="status">
-          {status}
+          {status
+            ? status.logged
+              ? t(
+                  `Na-record ang ${t(status.name)} sa demo.`,
+                  `Demo ${status.name} tap recorded.`,
+                )
+              : t(
+                  "Hindi na-save ang tap sa browser.",
+                  "Could not record the tap in this browser.",
+                )
+            : t(
+                "Demo lang ang contact buttons.",
+                "These contact buttons are a demo.",
+              )}
         </p>
       )}
     </>

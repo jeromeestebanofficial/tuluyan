@@ -1,5 +1,6 @@
 "use server";
 
+import { bookingReturnPath } from "../../lib/booking";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { FormState } from "../../components/owner-form";
@@ -12,6 +13,17 @@ export async function authenticate(
   const client = await ownerClient();
   if (!client) return { error: "Backend not configured." };
 
+  const next = form.get("next");
+  const destination =
+    next === "admin"
+      ? "/admin/"
+      : next === "bookings"
+        ? bookingReturnPath(
+            form.get("listing"),
+            form.get("room"),
+            form.get("bed"),
+          )
+        : "/owner/";
   const email = String(form.get("email") ?? "").trim();
   const password = String(form.get("password") ?? "");
   if (!email || !password) return { error: "Ilagay ang email at password." };
@@ -26,10 +38,19 @@ export async function authenticate(
         error: "Hindi mahanap ang site URL para sa email confirmation.",
       };
 
+    const callback = new URL("/owner/confirm/", origin);
+    if (next === "bookings") {
+      callback.searchParams.set("next", next);
+      for (const key of ["listing", "room", "bed"]) {
+        const value = form.get(key);
+        if (typeof value === "string" && /^[a-z0-9-]{1,100}$/i.test(value))
+          callback.searchParams.set(key, value);
+      }
+    }
     const { data, error } = await client.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: new URL("/owner/confirm/", origin).href },
+      options: { emailRedirectTo: callback.href },
     });
     if (error)
       return {
@@ -49,7 +70,7 @@ export async function authenticate(
           "Hindi makapag-log in. Pakisuri ang email, password, at email confirmation.",
       };
   }
-  redirect(form.get("next") === "admin" ? "/admin/" : "/owner/");
+  redirect(destination);
 }
 
 export async function signOut() {

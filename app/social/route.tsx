@@ -16,10 +16,10 @@ export function GET() {
     >
       <span style={{ fontSize: 38 }}>Tuluyan</span>
       <span style={{ fontSize: 78, marginTop: 26 }}>
-        Find your next tuluyan.
+        Bedspace malapit sa school
       </span>
-      <span style={{ fontSize: 38, marginTop: 24, color: "#f2d393" }}>
-        Bedspaces in Cabanatuan, Nueva Ecija
+      <span style={{ fontSize: 38, marginTop: 24, color: "#d7e9dd" }}>
+        Sa buong Pilipinas
       </span>
     </div>,
     { width: 1200, height: 630 },

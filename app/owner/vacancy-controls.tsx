@@ -1,5 +1,6 @@
 "use client";
 
+import { Copy, useLanguage } from "../../components/language";
 import { OwnerForm, type OwnerAction } from "../../components/owner-form";
 import { Confirmation } from "../../components/listing-parts";
 import {
@@ -12,16 +13,23 @@ import type { RentalHouse } from "../../src/lib/rent-owner";
 export function VacancyControls({
   room,
   occupied,
+  reserved = [],
   action,
   now,
 }: {
   room: RentalHouse["rooms"][number];
   occupied: string[];
+  reserved?: string[];
   action: OwnerAction;
   now: number;
 }) {
-  const unavailable = new Set(occupied);
-  const count = countAvailable(room.beds, room.is_open);
+  const { t } = useLanguage();
+  const held = new Set(reserved);
+  const unavailable = new Set([...occupied, ...held]);
+  const count = countAvailable(
+    room.beds.filter((bed) => !held.has(bed.id)),
+    room.is_open,
+  );
   const canAdd = room.is_open && vacancyCandidate(room.beds, unavailable, true);
   const canRemove =
     room.is_open && vacancyCandidate(room.beds, unavailable, false);
@@ -29,9 +37,19 @@ export function VacancyControls({
     <>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className={`pill ${count ? "vacancy" : "neutral"}`}>
-          {room.is_open ? vacancyLabel(count) : "Closed · Vacancy hidden"}
+          {room.is_open ? (
+            count ? (
+              t(`${count} bakanteng bed`, vacancyLabel(count))
+            ) : (
+              t(vacancyLabel(0))
+            )
+          ) : (
+            <Copy text={"Closed · Vacancy hidden"} />
+          )}
         </span>
-        <span className="muted">{room.beds.length} total beds</span>
+        <span className="muted">
+          {room.beds.length} <Copy text={"total beds"} />
+        </span>
       </div>
       <div className="muted flex flex-wrap items-center gap-2 text-sm">
         <Confirmation confirmed={room.vacancy_confirmed_at} now={now} />
@@ -44,7 +62,10 @@ export function VacancyControls({
               type="submit"
               name="vacancy"
               value="minus"
-              aria-label={`Bawasan ang available beds sa ${room.label}`}
+              aria-label={t(
+                `Bawasan ang available beds sa ${room.label}`,
+                `Decrease available beds in ${room.label}`,
+              )}
               disabled={pending || !canRemove}
             >
               −
@@ -54,7 +75,10 @@ export function VacancyControls({
               type="submit"
               name="vacancy"
               value="plus"
-              aria-label={`Dagdagan ang available beds sa ${room.label}`}
+              aria-label={t(
+                `Dagdagan ang available beds sa ${room.label}`,
+                `Increase available beds in ${room.label}`,
+              )}
               disabled={pending || !canAdd}
             >
               +
@@ -66,7 +90,11 @@ export function VacancyControls({
               value={room.is_open ? "close" : "open"}
               disabled={pending}
             >
-              {room.is_open ? "Isara ang vacancy" : "Buksan ang vacancy"}
+              {room.is_open ? (
+                <Copy text="Markahang full" />
+              ) : (
+                <Copy text="May bakante" />
+              )}
             </button>
             <button
               className="button button-outline"
@@ -75,7 +103,7 @@ export function VacancyControls({
               value="confirm"
               disabled={pending}
             >
-              I-confirm ulit
+              <Copy text={"I-confirm ulit"} />
             </button>
           </div>
         )}

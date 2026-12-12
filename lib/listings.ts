@@ -10,6 +10,15 @@ export type Listing = {
   name: string;
   city: string;
   barangay: string;
+  location?: {
+    region: string;
+    province: string;
+    city: string;
+    barangay: string;
+  };
+  point?: { lat: number; lng: number };
+  inclusions?: string[];
+  hasPanorama?: boolean;
   landmark: string;
   school: string;
   gender: (typeof genderLabels)[keyof typeof genderLabels];
@@ -22,14 +31,29 @@ export type Listing = {
   description: string;
   amenities: string[];
   rules: string[];
-  rooms?: { label: string; beds: number; confirmed: string | null }[];
-  photos?: { url: string; alt: string }[];
+  rooms?: {
+    id?: string;
+    label: string;
+    beds: number;
+    confirmed: string | null;
+    bookableBeds?: { id: string; label: string; reserved: boolean }[];
+  }[];
+  photos?: {
+    url: string;
+    alt: string;
+    panorama?: boolean;
+    roomLabel?: string;
+  }[];
   messenger?: string | null;
   phone?: string | null;
 };
 
 export const emptyFilters = {
   schoolArea: "",
+  location: { region: "", province: "", city: "", barangay: "" },
+  nearby: "",
+  vacancy: "",
+  keyword: "",
   min: "",
   max: "",
   gender: "",
@@ -40,9 +64,47 @@ export function filterListings(
   listings: Listing[],
   filters: typeof emptyFilters,
 ) {
-  const { schoolArea, min, max, gender, amenities } = filters;
+  const {
+    schoolArea,
+    min,
+    max,
+    gender,
+    amenities,
+    location,
+    nearby,
+    vacancy,
+    keyword,
+  } = filters;
+  const lower = (text: string) => text.toLocaleLowerCase("en-PH").trim();
+  const areaLevels = ["region", "province", "city", "barangay"] as const;
+  const terms = lower(keyword ?? "")
+    .split(/\s+/)
+    .filter(Boolean);
+  const near = lower(nearby ?? "");
   return listings.filter(
     (listing) =>
+      areaLevels.every(
+        (level) =>
+          !location?.[level] || listing.location?.[level] === location[level],
+      ) &&
+      (!near ||
+        lower([listing.school, listing.landmark].join(" ")).includes(near)) &&
+      (!vacancy ||
+        (vacancy === "open" ? listing.beds > 0 : listing.beds === 0)) &&
+      terms.every((term) =>
+        lower(
+          [
+            listing.name,
+            listing.description,
+            listing.city,
+            listing.barangay,
+            listing.school,
+            listing.landmark,
+            ...listing.amenities,
+            ...(listing.inclusions ?? []),
+          ].join(" "),
+        ).includes(term),
+      ) &&
       (!schoolArea ||
         [listing.school, listing.barangay, listing.city].includes(
           schoolArea,
@@ -53,7 +115,9 @@ export function filterListings(
             (!min || rent >= Number(min)) && (!max || rent <= Number(max)),
         )) &&
       (!gender || listing.gender === gender) &&
-      amenities.every((amenity) => listing.amenities.includes(amenity)),
+      amenities.every((amenity) =>
+        listing.amenities.some((item) => lower(item) === lower(amenity)),
+      ),
   );
 }
 

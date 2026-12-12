@@ -1,5 +1,6 @@
+import { Copy } from "../components/language";
 import type { Metadata } from "next";
-import { BedDouble, House, MapPin, ShieldAlert, Sparkles } from "lucide-react";
+import { ShieldAlert } from "../components/solar-icons";
 import { DemoListingSearch } from "../components/demo-listings";
 import { manilaDate } from "../lib/rent";
 import { ListingSearch } from "../components/listing-search";
@@ -11,7 +12,7 @@ import {
 import { supabaseConfig } from "../src/lib/supabase";
 
 const description =
-  "Find boarding houses and bedspaces near your school in Cabanatuan, Nueva Ecija.";
+  "Find boarding houses and bedspaces near your school across the Philippines.";
 export const metadata: Metadata = {
   description,
   alternates: { canonical: "/" },
@@ -20,14 +21,14 @@ export const metadata: Metadata = {
     siteName: "Tuluyan",
     locale: "en_PH",
     url: "/",
-    title: "Tuluyan | Bedspaces in Cabanatuan",
+    title: "Tuluyan | Bedspaces in the Philippines",
     description,
     images: [
       {
         url: "/social/",
         width: 1200,
         height: 630,
-        alt: "Tuluyan | Bedspaces in Cabanatuan",
+        alt: "Tuluyan | Bedspaces in the Philippines",
       },
     ],
   },
@@ -42,48 +43,31 @@ export default async function Home() {
   const listings = demo ? [] : await getPublicListings();
   return (
     <div className="shell home">
-      <section className="hero" aria-labelledby="home-title">
-        <div className="hero-content">
-          <p className="hero-location">
-            <MapPin size={16} aria-hidden="true" /> Cabanatuan, Nueva Ecija
-          </p>
-          <h1 id="home-title">
-            Find your
-            <br className="hidden sm:block" /> next <em>tuluyan.</em>
-          </h1>
-          <p className="hero-copy">
-            Maghanap ng boarding house o bedspace malapit sa school.
-          </p>
-        </div>
-        <div className="hero-art" aria-hidden="true">
-          <div className="hero-arch">
-            <House className="hero-house" strokeWidth={1.2} />
-            <BedDouble className="hero-bed" strokeWidth={1.5} />
-          </div>
-          <Sparkles className="hero-sparkles" strokeWidth={1.25} />
-          <div className="hero-orbit" />
-        </div>
-      </section>
       {demo && (
         <p className="demo-banner">
-          Demo lang · Fictional ang mga listing na ito.
+          <Copy text={"Demo lang · Fictional ang mga listing na ito."} />
         </p>
       )}
-      <section className="safety-note mt-4" aria-labelledby="browse-safety">
-        <ShieldAlert size={22} className="shrink-0" aria-hidden="true" />
-        <div>
-          <h2 id="browse-safety">Ingat sa scam</h2>
-          <p>
-            Bisitahin muna ang property at kilalanin ang owner o caretaker bago
-            magpadala ng pera.
-          </p>
-        </div>
-      </section>
       {demo ? (
         <DemoListingSearch now={now} today={manilaDate()} />
       ) : (
         <ListingSearch listings={listings} now={now} />
       )}
+      <section className="safety-note mt-4" aria-labelledby="browse-safety">
+        <ShieldAlert size={22} className="shrink-0" aria-hidden="true" />
+        <div>
+          <h2 id="browse-safety">
+            <Copy text={"Ingat sa scam"} />
+          </h2>
+          <p>
+            <Copy
+              text={
+                "Bisitahin muna ang property at kilalanin ang owner o caretaker bago magpadala ng pera."
+              }
+            />
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

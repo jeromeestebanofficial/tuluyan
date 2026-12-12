@@ -1,6 +1,6 @@
 # Tuluyan
 
-Tuluyan is a boarding-house and bedspace finder for Cabanatuan, Nueva Ecija. It uses Next.js App Router, TypeScript, Tailwind CSS, and Supabase.
+Tuluyan is a boarding-house and bedspace finder for the Philippines. It uses Next.js App Router, TypeScript, Tailwind CSS, and Supabase.
 
 ## Run locally
 
@@ -9,8 +9,10 @@ Tuluyan is a boarding-house and bedspace finder for Cabanatuan, Nueva Ecija. It 
 
 With either Supabase variable empty, the public pages show labeled fictional listings and simulated contact buttons. The owner dashboard, rent tracker, stats, and admin also run with fictional data. Demo edits and recorded view and tap counts stay in the current browser. A configured but unreachable backend shows a load error.
 
-- `/` searches by school or area, monthly rent, gender, and amenities.
+- `/` opens with schools from published listings. Search supports PSGC areas, schools and landmarks, keywords, price, gender, vacancy, amenities, map view, and distance sorting.
 - `/listings/sampaguita-house/` shows an example detail page in demo mode. Each listing has its own share metadata and social image.
+- `/owner/post/` opens the three-step photo or paste → details → review and publish flow.
+- `/bookings/`, `/owner/bookings/`, and `/notifications/` show the renter’s requests, the owner’s inbox, and in-app updates.
 - `/owner/` opens the dashboard or, when Supabase is configured, redirects signed-out owners to `/owner/login/`. Owners can manage houses, rooms, beds and photos and adjust each room’s vacancy.
 - `/owner/login/` offers a browser-only demo login and sign-up with a fictional `@example.test` email when Supabase is unconfigured. The guest owner workspace remains available.
 - `/admin/` checks the admin role. In demo mode, sign out of the demo owner session and use the demo admin entry button.
@@ -39,9 +41,13 @@ Run `npm run build` and `npm exec -- next start` to serve the production build. 
    3. [Set up public and owner tools, including Photo Storage](supabase/migrations/20261212163200_public_listings_owner_tools.sql)
    4. [Add rent, vacancy, and listing stats](supabase/migrations/20261212163300_rent_tracker_vacancy_stats.sql)
    5. [Add admin moderation, plans, and aggregate inquiry stats](supabase/migrations/20261212163400_admin_launch.sql)
+   6. [Add nationwide areas, smart publishing, and listing reports](supabase/migrations/20261212163500_nationwide_listing_tools.sql)
+   7. [Add bookings, bed holds, private contacts, and notifications](supabase/migrations/20261212163600_reservations.sql)
+
+   On an existing installation, apply migrations 6 and 7 before rolling out the app revision. Validate against a synthetic staging copy first. Migration 6 preserves location text and backfills known Cabanatuan, Nueva Ecija, Central Luzon, and matched barangay codes.
 
    `supabase/seed.sql` contains synthetic data for local testing. Keep production unseeded.
-4. Under **Authentication → Sign In / Providers**, enable Email and Password. In **URL Configuration**, set the Site URL to your canonical origin and allow the exact `<SITE_URL>/owner/confirm/` URL. Add the corresponding localhost callback only when testing that project locally. If email confirmation is enabled, keep the standard `{{ .ConfirmationURL }}` template and configure your chosen email delivery. The PKCE confirmation link must open in the browser that began sign-up. Newly signed-in owners create a profile from their dashboard.
+4. Under **Authentication → Sign In / Providers**, enable Email and Password. In **URL Configuration**, set the Site URL to your canonical origin and allow the exact `<SITE_URL>/owner/confirm/` URL. The callback can include a booking return query string. Test owner and renter confirmation on staging. Add the corresponding localhost callback only when testing that project locally. If email confirmation is enabled, keep the standard `{{ .ConfirmationURL }}` template and configure your chosen email delivery. The PKCE confirmation link must open in the browser that began sign-up. Newly signed-in owners create a profile from their dashboard.
 5. To grant admin access, create or invite the operator through Supabase Auth. Copy that user's UUID from **Authentication → Users**. As a database operator, insert it into `public.profiles` with `role = 'admin'` (for example `insert into public.profiles (user_id, role) values ('<auth-user-uuid>', 'admin');`). The app checks the row at `/admin/` and on every admin write. Remove that profile row to revoke the role.
 
 The owner dashboard uses the signed-in user's session and row-level security. Houses, rooms, and beds have separate publication switches. An admin can hide a house until another admin publishes it, even if the owner sets the house to published in the meantime. An admin should record verification only after visiting in person. The ₱399 monthly plan stores its tier, paid-through date, and the latest manual GCash or cash record. It has no checkout or automatic billing.
@@ -54,7 +60,7 @@ Rent uses Manila calendar dates. Due days past the end of the month fall on the 
 
 ## Photo Storage
 
-The migration creates the private bucket **`house-photos`** with a 2 MiB limit and MIME type `image/jpeg`. The browser re-encodes JPEG, PNG, and WebP uploads to JPEG with a maximum edge of 1,200 pixels (640 in demo). Search loads one cover per listing. Images outside the lead detail photo load lazily and fall back to placeholders if the URL fails. Storage keys have the form `<owner-id>/<house-id>/<random-uuid>.jpg`.
+The migration creates the private bucket **`house-photos`** with a 2 MiB limit and MIME type `image/jpeg`. The browser re-encodes JPEG, PNG, and WebP uploads to JPEG with a maximum edge of 1,600 pixels (640 in demo). The 2:1 panorama path allows up to 3,072 pixels across (up to 1,600 in demo) under the same byte limit. Re-encoding strips source image metadata. Search loads one cover per listing. Images outside the lead detail photo load lazily and fall back to placeholders if the URL fails. Storage keys have the form `<owner-id>/<house-id>/<random-uuid>.jpg`.
 
 The policies on `storage.objects` are defined in [the migration](supabase/migrations/20261212163200_public_listings_owner_tools.sql):
 
@@ -63,6 +69,29 @@ The policies on `storage.objects` are defined in [the migration](supabase/migrat
 - `house_photos_published_read` permits anonymous and authenticated reads only for objects with a published photo row under a published house. Read URLs are signed for 15 minutes. A URL signed before unpublishing may remain usable until it expires.
 
 Use the migration to install the exact bucket and policies together. In **Storage → Buckets**, verify `house-photos` is private with the limits above and the four policies are present. Keep the published-object policy wired to the public-visibility helper so it respects admin holds. The upload form reports a Storage error when the bucket or policies are missing. Listings use a placeholder when a photo cannot be loaded from Storage.
+
+## Search, posting and reservations
+
+- Filipino is the default. The header language chooser saves the browser preference and writes the signed-in user’s Auth profile metadata. Admin roles still come from the operator-controlled profiles table.
+- The bundled PSGC snapshot contains 18 regions, 82 provinces, 1,656 cities, municipalities and Manila subdistricts, and 42,010 barangays. Metro Manila and independent areas are grouped under a regional entry because they have no province. Public maps use owner-selected points snapped to a 0.02° grid. Browser geolocation stays on the device for sorting. Map tiles load on demand. Listings without a pin continue to work with text search and an area map link.
+- The paste parser runs in the browser. It shows contact hints separately and generates editable public copy. Price hints use one displayed rent per comparable published listing in the same city, with sample size. Duplicate warnings compare the owner’s recent houses by title and rent or by an exact source-photo hash. The warning can be overridden. Smart publishing uploads into a private draft, then the publish RPC commits the house, beds and photo references in one transaction. After a failed upload, retry from the same form to reuse uploaded files.
+- Native share and the Messenger app depend on device support. Desktop Messenger uses a copied link. Favorites and recent history stay in the browser. The search-alert control states that automated alerts are unavailable. Listing reports contain a reason code and are visible to admins. Repeated reports of the same reason for a listing are coalesced within an hour.
+- Applicants select dates, duration, occupants and a specific bed or available beds within a room. Pending requests expire after 48 hours. Opening an inbox records expiry and notifications, and attempting a decision also checks expiry. Date ranges include move-in and exclude checkout. Approval locks candidate beds and a GiST exclusion constraint rejects overlapping allocations. Cancellation releases booking holds. Occupied beds remain occupied until the rent tracker records a move-out. Public vacancy excludes beds with an upcoming hold. The anonymous calendar exposes date states without names or contact details.
+- Approved applicants can see the owner’s private booking phone and directions. Public contact options still require the owner’s opt-in. Renters and owners can message on a booking and flag a dispute for admin review. On move-in, an owner can add the approved tenant and manually record deposit or advance notes in the rent tracker.
+- In-app notifications keep a recipient, event kind, booking ID, creation time and read timestamp in the booking_notifications table. A future mail worker should resolve a verified Auth address on a trusted backend and deduplicate by notification ID. This release sends booking updates in-app. Payments and deposits are arranged directly with the owner.
+
+## Data and UI licenses
+
+| Resource | License and use |
+| --- | --- |
+| Motion | MIT. Spring movement for the school background. Reduced motion disables animated travel. |
+| Pigeon Maps | MIT. Lazy-loaded OpenStreetMap raster map and listing clusters. |
+| Pannellum | MIT. Lazy-loaded 360° viewer with a regular photo fallback. |
+| Solar Bold Duotone | CC BY 4.0 by 480 Design via Iconify. Selected SVG paths are rendered as local React components in the Tuluyan accent. See the site footer. |
+| PSGC snapshot | Bundled from @aivangogh/ph-address 2026.2.4 under MIT. See [the bundled license](lib/data/PSGC-LICENSE.txt). Repackaged as region, province and city tuples with barangays grouped by city. |
+| OpenStreetMap | ODbL data © OpenStreetMap contributors. Standard tiles are used under the OpenStreetMap tile usage policy. |
+
+Design review used frontend-ui-engineering, design-taste-frontend and the no-slop-ui checklist. The homepage starts with the school picker and search. The single accent, data-driven labels and school-only background animation reconcile the requested motion with the existing directory workflow. SVG icons are local, and mapping and panorama code load on demand.
 
 ## Vercel deployment guide
 
@@ -88,7 +117,7 @@ npm test
 npm run build
 ```
 
-The unit tests cover search filters, vacancy rules, and rent due dates and totals. The same checks are listed in GitHub Actions. See [AGENTS.md](AGENTS.md) for contributor rules.
+The unit tests cover language selection, location and listing filters, Taglish paste parsing, duplicate and price hints, favorites, coordinate snapping, booking dates, vacancy, and rent calculations. The same checks are listed in GitHub Actions. See [AGENTS.md](AGENTS.md) for contributor rules.
 
 For database verification, run `supabase start` with the Supabase CLI and Docker. Use `supabase db reset --local` to reapply local migrations and fictional fixtures. This resets the local database. Get the database URL from `supabase status` and supply it as `LOCAL_SUPABASE_DB_URL`.
 
@@ -97,6 +126,8 @@ psql -X -v ON_ERROR_STOP=1 "$LOCAL_SUPABASE_DB_URL" -f tests/rls-checks.sql
 psql -X -v ON_ERROR_STOP=1 "$LOCAL_SUPABASE_DB_URL" -f tests/public-owner-checks.sql
 psql -X -v ON_ERROR_STOP=1 "$LOCAL_SUPABASE_DB_URL" -f tests/rent-tracker-checks.sql
 psql -X -v ON_ERROR_STOP=1 "$LOCAL_SUPABASE_DB_URL" -f tests/admin-checks.sql
+psql -X -v ON_ERROR_STOP=1 "$LOCAL_SUPABASE_DB_URL" -f tests/nationwide-checks.sql
+psql -X -v ON_ERROR_STOP=1 "$LOCAL_SUPABASE_DB_URL" -f tests/booking-checks.sql
 ```
 
 Each script rolls back its test data and prints a PASS row. The seeded accounts are fictional role fixtures. For a login smoke test, sign up with a synthetic account in the local Auth instance and open its message in the local mailbox. Rent amounts use integer Philippine centavos for reference only. Displayed dates use Asia/Manila.
