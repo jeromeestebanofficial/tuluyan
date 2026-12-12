@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { changeBooking } from "../bookings/actions";
 import { BookingButton } from "../../components/booking-workspace";
 import { useLanguage } from "../../components/language";
@@ -32,6 +33,7 @@ export function OwnerDaily({
   demo?: boolean;
 }) {
   const { t } = useLanguage();
+  const [receiptName, setReceiptName] = useState<string>();
   const rooms = data.houses.flatMap((house) =>
     house.rooms.map((room) => ({ house, room })),
   );
@@ -127,15 +129,13 @@ export function OwnerDaily({
               {formatCentavos(balance)} · {t(status)}
             </p>
             <OwnerForm
-              action={(demo ? updateDemoRental : updateRental).bind(
-                null,
-                "pay",
-                tenant.id,
-              )}
-              confirm={t(
-                "I-record ang buong natitirang rent na natanggap ngayong araw?",
-                "Record the full remaining rent as received today?",
-              )}
+              action={async (state, form) => {
+                const update = demo ? updateDemoRental : updateRental;
+                const result = await update("pay", tenant.id, state, form);
+                if (result.notice && !result.error)
+                  setReceiptName(tenant.display_name);
+                return result;
+              }}
             >
               {(pending) => (
                 <>
@@ -147,13 +147,24 @@ export function OwnerDaily({
                   <input type="hidden" name="received_on" value={today} />
                   <input type="hidden" name="method" value="other" />
                   <SaveButton pending={pending}>
-                    {t("I-record na bayad", "Mark paid")}
+                    {t(
+                      "I-record na bayad ngayon",
+                      "Record payment received today",
+                    )}
                   </SaveButton>
                 </>
               )}
             </OwnerForm>
           </div>
         ))}
+        {receiptName && (
+          <p className="pill vacancy mt-2" role="status">
+            {t(
+              `Na-record ang bayad ni ${receiptName}.`,
+              `Payment recorded for ${receiptName}.`,
+            )}
+          </p>
+        )}
         <Link className="text-link" href="/owner/tenants/">
           {t("Buksan ang rent tracker", "Open rent tracker")}
         </Link>
