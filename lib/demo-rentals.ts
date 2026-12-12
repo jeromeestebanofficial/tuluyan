@@ -1,25 +1,68 @@
 import { listings } from "./mock-data";
 import { monthStart } from "./rent";
 import type { RentalData } from "../src/lib/rent-owner";
+import type { Database } from "../src/lib/database.types";
+import { genderLabels } from "./listings";
 
-export const demoVacancyCookie = "tuluyan_demo_vacancy";
+type Tables = Database["public"]["Tables"];
+export type DemoRoom = Tables["rooms"]["Row"] & {
+  beds: Tables["beds"]["Row"][];
+};
+export type DemoHouse = Tables["houses"]["Row"] & {
+  rooms: DemoRoom[];
+  photos: Tables["photos"]["Row"][];
+};
+export type DemoData = Omit<RentalData, "houses"> & {
+  houses: DemoHouse[];
+  plans: Tables["owner_plans"]["Row"][];
+};
 
-export function demoRentals(today: string): RentalData {
-  const houses = listings.map((listing, index) => ({
+export const demoOwner = { id: "demo-owner", display_name: "Demo owner" };
+const created = "2026-01-01T00:00:00.000Z";
+
+export function demoRentals(today: string): DemoData {
+  const houses: DemoHouse[] = listings.map((listing, index) => ({
     id: listing.slug,
     slug: listing.slug,
     name: listing.name,
     is_published: true,
+    owner_id: demoOwner.id,
+    created_at: created,
+    city: listing.city,
+    barangay: listing.barangay,
+    landmark: listing.landmark,
+    school: listing.school,
+    gender_policy:
+      listing.gender === genderLabels.women_only
+        ? "women_only"
+        : listing.gender === genderLabels.men_only
+          ? "men_only"
+          : "any_gender",
+    description: listing.description,
+    amenities: listing.amenities,
+    house_rules: listing.rules,
+    photos: [],
+    vacancy_confirmed_on: null,
+    admin_visited_at: null,
+    admin_hidden: false,
+    public_phone: null,
+    messenger_handle: null,
     rooms: [
       {
         id: `demo-room-${index}`,
         label: "Room A",
+        house_id: listing.slug,
+        owner_id: demoOwner.id,
+        created_at: created,
         is_open: true,
         is_published: true,
         vacancy_confirmed_at: listing.confirmed,
         beds: Array.from({ length: listing.beds + 2 }, (_, bed) => ({
           id: `demo-bed-${index}-${bed}`,
           label: `Bed ${bed + 1}`,
+          room_id: `demo-room-${index}`,
+          owner_id: demoOwner.id,
+          created_at: created,
           monthly_rent_centavos: (listing.price ?? 0) * 100,
           is_available: bed >= 2,
           is_published: true,
@@ -43,6 +86,7 @@ export function demoRentals(today: string): RentalData {
   );
   return {
     houses,
+    plans: [],
     tenants,
     payments: [
       {

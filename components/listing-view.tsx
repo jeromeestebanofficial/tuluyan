@@ -1,18 +1,24 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { logDemoInquiry } from "../lib/demo-metrics";
 
-export function ListingView({ id }: { id: string }) {
+export function ListingView({ id, slug }: { id?: string; slug: string }) {
   const tracked = useRef<string>(null);
   useEffect(() => {
-    if (tracked.current === id) return;
-    tracked.current = id;
+    const key = id ?? slug;
+    if (tracked.current === key) return;
+    tracked.current = key;
+    if (!id) {
+      logDemoInquiry("view");
+      return;
+    }
     void fetch("/api/inquiries/", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, channel: "view" }),
       keepalive: true,
     }).catch(() => {});
-  }, [id]);
+  }, [id, slug]);
   return null;
 }

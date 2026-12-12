@@ -19,6 +19,14 @@ type Owner = CreatedRow & {
   display_name: string;
 };
 
+type OwnerPlan = {
+  owner_id: string;
+  plan: "free" | "monthly";
+  paid_until: string | null;
+  received_on: string | null;
+  received_via: "gcash" | "cash" | null;
+};
+
 type Profile = {
   user_id: string;
   role: "admin";
@@ -39,6 +47,7 @@ type House = PublishedRow & {
   messenger_handle: string | null;
   public_phone: string | null;
   admin_visited_at: string | null;
+  admin_hidden: boolean;
 };
 
 type Room = PublishedRow & {
@@ -116,6 +125,7 @@ export type Database = {
   public: {
     Tables: {
       owners: Table<Owner, "display_name">;
+      owner_plans: Table<OwnerPlan, "owner_id" | "plan">;
       profiles: Table<Profile, "user_id" | "role">;
       houses: Table<
         House,
@@ -193,6 +203,14 @@ export type Database = {
       record_contact_tap: {
         Args: { listing_id: string; channel: string };
         Returns: undefined;
+      };
+      moderate_house: {
+        Args: { house_id: string; publish: boolean };
+        Returns: undefined;
+      };
+      admin_inquiry_stats: {
+        Args: Record<never, never>;
+        Returns: { event_type: InquiryEvent["event_type"]; total: number }[];
       };
       record_house_visit: {
         Args: { house_id: string };

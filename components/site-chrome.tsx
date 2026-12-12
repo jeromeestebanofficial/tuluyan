@@ -37,6 +37,10 @@ export function Footer() {
           <strong>Tuluyan.</strong> Cabanatuan, Nueva Ecija
         </p>
         {!supabaseConfig() && <p>Demo lang · Fictional ang listings.</p>}
+        <nav aria-label="Legal" className="flex flex-wrap gap-x-4">
+          <Link className="text-link" href="/privacy/">Privacy</Link>
+          <Link className="text-link" href="/terms/">Terms</Link>
+        </nav>
       </div>
     </footer>
   );

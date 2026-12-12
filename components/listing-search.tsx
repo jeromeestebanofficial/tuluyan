@@ -165,7 +165,7 @@ export function ListingSearch({
                     photo={listing.photos?.[0]}
                     theme={listing.theme}
                   />
-                  {listing.adminVisited && <VerifiedBadge />}
+                  {listing.adminVisited && <VerifiedBadge demo={!listing.id} />}
                 </div>
                 <div className="card-body">
                   <p className="price">

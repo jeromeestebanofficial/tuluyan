@@ -18,6 +18,10 @@ import {
 } from "./actions";
 import { VacancyControls } from "./vacancy-controls";
 
+import {
+  deleteDemoRecord, saveDemoBed, saveDemoHouse, saveDemoRoom, updateDemoVacancy,
+} from "./demo-data";
+
 type Tables = Database["public"]["Tables"];
 type House = Tables["houses"]["Row"];
 type Room = Tables["rooms"]["Row"];
@@ -43,9 +47,19 @@ export function OwnerSetup() {
   );
 }
 
-export function HouseForm({ house }: { house?: House }) {
+export function HouseForm({ house, demo = false, admin = false, action }: {
+  house?: House;
+  demo?: boolean;
+  admin?: boolean;
+  action?: OwnerAction;
+}) {
   return (
-    <OwnerForm action={saveHouse.bind(null, house?.id ?? null)}>
+    <OwnerForm
+      action={action ?? (demo
+        ? saveDemoHouse.bind(null, house?.id ?? null, admin)
+        : saveHouse.bind(null, house?.id ?? null))}
+      resetOnSuccess={demo && !house}
+    >
       {(pending) => (
         <>
           <div className="owner-fields">
@@ -180,14 +194,17 @@ export function HouseForm({ house }: { house?: House }) {
               Ipakita ang phone number sa public listing para sa Call at SMS
             </label>
           </fieldset>
-          <label className="owner-check">
+          {!admin && <label className="owner-check">
             <input
               name="is_published"
               type="checkbox"
               defaultChecked={house?.is_published ?? false}
             />{" "}
             I-publish ang house
-          </label>
+          </label>}
+          {house?.admin_hidden && !admin && (
+            <p className="muted">Naka-hide ng admin ang listing.</p>
+          )}
           <SaveButton pending={pending}>
             {house ? "I-save ang house" : "Gumawa ng house"}
           </SaveButton>
@@ -221,20 +238,20 @@ function DeleteForm({
   );
 }
 
-export function HouseDelete({ id }: { id: string }) {
+export function HouseDelete({ id, demo = false }: { id: string; demo?: boolean }) {
   return (
     <DeleteForm
-      action={removeRecord.bind(null, "houses", id, id, null)}
+      action={(demo ? deleteDemoRecord : removeRecord).bind(null, "houses", id, id, null)}
       label="Burahin ang house"
       warning="Burahin ang house kasama ang rooms, beds, photos, at inquiry records?"
     />
   );
 }
 
-export function RoomForm({ houseId, room }: { houseId: string; room?: Room }) {
+export function RoomForm({ houseId, room, demo = false }: { houseId: string; room?: Room; demo?: boolean }) {
   return (
     <OwnerForm
-      action={saveRoom.bind(null, houseId, room?.id ?? null)}
+      action={(demo ? saveDemoRoom : saveRoom).bind(null, houseId, room?.id ?? null)}
       resetOnSuccess={!room}
     >
       {(pending) => (
@@ -270,15 +287,17 @@ function BedForm({
   roomId,
   bed,
   occupied = false,
+  demo = false,
 }: {
   houseId: string;
   roomId: string;
   bed?: Bed;
   occupied?: boolean;
+  demo?: boolean;
 }) {
   return (
     <OwnerForm
-      action={saveBed.bind(null, houseId, roomId, bed?.id ?? null)}
+      action={(demo ? saveDemoBed : saveBed).bind(null, houseId, roomId, bed?.id ?? null)}
       resetOnSuccess={!bed}
     >
       {(pending) => (
@@ -340,12 +359,14 @@ export function RoomEditor({
   beds,
   occupied,
   now,
+  demo = false,
 }: {
   houseId: string;
   room: Room;
   beds: Bed[];
   occupied: string[];
   now: number;
+  demo?: boolean;
 }) {
   return (
     <article className="owner-subpanel">
@@ -354,13 +375,13 @@ export function RoomEditor({
         room={{ ...room, beds }}
         occupied={occupied}
         now={now}
-        action={setRoomVacancy.bind(null, houseId, room.id)}
+        action={demo ? updateDemoVacancy.bind(null, room.id) : setRoomVacancy.bind(null, houseId, room.id)}
       />
       <details>
         <summary>Edit room</summary>
-        <RoomForm houseId={houseId} room={room} />
+        <RoomForm houseId={houseId} room={room} demo={demo} />
         <DeleteForm
-          action={removeRecord.bind(null, "rooms", houseId, room.id, null)}
+          action={(demo ? deleteDemoRecord : removeRecord).bind(null, "rooms", houseId, room.id, null)}
           label="Burahin ang room"
           warning="Burahin ang room at lahat ng beds nito?"
         />
@@ -381,10 +402,11 @@ export function RoomEditor({
               houseId={houseId}
               roomId={room.id}
               bed={bed}
+              demo={demo}
               occupied={occupied.includes(bed.id)}
             />
             <DeleteForm
-              action={removeRecord.bind(null, "beds", houseId, bed.id, room.id)}
+              action={(demo ? deleteDemoRecord : removeRecord).bind(null, "beds", houseId, bed.id, room.id)}
               label="Burahin ang bed"
               warning="Burahin ang bed na ito?"
             />
@@ -392,7 +414,7 @@ export function RoomEditor({
         ))}
         <details className="owner-bed">
           <summary>Magdagdag ng bed</summary>
-          <BedForm houseId={houseId} roomId={room.id} />
+          <BedForm houseId={houseId} roomId={room.id} demo={demo} />
         </details>
       </div>
     </article>
@@ -403,11 +425,14 @@ export function OwnerPhotoList({
   houseId,
   photos,
   signedUrls,
+  demo = false,
 }: {
   houseId: string;
   photos: Photo[];
   signedUrls: Record<string, string>;
+  demo?: boolean;
 }) {
+  if (!photos.length) return <p className="muted mt-2">Wala pang photos.</p>;
   return (
     <ul className="owner-photo-list">
       {photos.map((photo) => {
@@ -435,7 +460,7 @@ export function OwnerPhotoList({
                 : "Draft"}
             </p>
             <DeleteForm
-              action={removeRecord.bind(
+              action={(demo ? deleteDemoRecord : removeRecord).bind(
                 null,
                 "photos",
                 houseId,

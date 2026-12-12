@@ -85,7 +85,7 @@ export default async function ManageHouse({
         <div className="grid min-w-0 content-start gap-5">
           <section className="panel section-panel">
             <h2 className="mb-3">House details</h2>
-            {house.is_published && (
+            {house.is_published && !house.admin_hidden && (
               <Link
                 href={`/listings/${house.slug}/`}
                 className="text-link mb-3"

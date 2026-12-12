@@ -6,13 +6,15 @@ import { useRef, useState, type FormEvent } from "react";
 import type { Database } from "../../src/lib/database.types";
 import { PHOTO_BUCKET, supabaseConfig } from "../../src/lib/supabase";
 
+import { saveDemoPhoto } from "./demo-data";
+
 const maxUpload = 2 * 1024 * 1024;
 
-async function compress(file: File) {
+async function compress(file: File, maxEdge: number) {
   const image = await createImageBitmap(file);
   try {
     const canvas = document.createElement("canvas");
-    const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
+    const scale = Math.min(1, maxEdge / Math.max(image.width, image.height));
     canvas.width = Math.max(1, Math.round(image.width * scale));
     canvas.height = Math.max(1, Math.round(image.height * scale));
     const context = canvas.getContext("2d", { alpha: false });
@@ -31,9 +33,11 @@ async function compress(file: File) {
 export function PhotoUpload({
   houseId,
   ownerId,
+  demo = false,
 }: {
   houseId: string;
   ownerId: string;
+  demo?: boolean;
 }) {
   const router = useRouter();
   const uploading = useRef(false);
@@ -44,7 +48,7 @@ export function PhotoUpload({
     event.preventDefault();
     if (uploading.current) return;
     const config = supabaseConfig();
-    if (!config) {
+    if (!demo && !config) {
       setFeedback({ text: "Backend not configured.", error: true });
       return;
     }
@@ -70,9 +74,8 @@ export function PhotoUpload({
     uploading.current = true;
     setPending(true);
     setFeedback(undefined);
-    let photo: Blob | null = null;
     try {
-      photo = await compress(file).catch(() => null);
+      const photo = await compress(file, demo ? 640 : 1200).catch(() => null);
       if (!photo || photo.size > maxUpload) {
         setFeedback({
           text: "Hindi ma-compress ang photo. Subukan ang mas maliit na JPEG, PNG, o WebP.",
@@ -80,6 +83,19 @@ export function PhotoUpload({
         });
         return;
       }
+      if (demo) {
+        const url = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = reject;
+          reader.readAsDataURL(photo);
+        });
+        const result = saveDemoPhoto(houseId, url, alt, fields.has("is_published"));
+        if (!result.error) form.reset();
+        setFeedback({ text: result.error ?? "Na-upload na ang photo.", error: Boolean(result.error) });
+        return;
+      }
+      if (!config) return;
       const client = createBrowserClient<Database>(config.url, config.key);
       const storage = client.storage.from(PHOTO_BUCKET);
       const path = `${ownerId}/${houseId}/${crypto.randomUUID()}.jpg`;
@@ -133,7 +149,7 @@ export function PhotoUpload({
   }
 
   return (
-    <form className="owner-form mt-3" onSubmit={upload}>
+    <form className="owner-form mt-3" onSubmit={upload} aria-busy={pending}>
       <label>
         House photo
         <input

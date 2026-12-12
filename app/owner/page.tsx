@@ -37,7 +37,7 @@ export default async function OwnerDashboard({
   const { data: houses, error } = await client
     .from("houses")
     .select(
-      "id, name, slug, barangay, city, is_published, rooms(label, is_open, vacancy_confirmed_at, beds(is_available, monthly_rent_centavos))",
+      "id, name, slug, barangay, city, is_published, admin_hidden, rooms(label, is_open, vacancy_confirmed_at, beds(is_available, monthly_rent_centavos))",
     )
     .eq("owner_id", owner.id)
     .order("created_at", { ascending: false });
@@ -68,7 +68,7 @@ export default async function OwnerDashboard({
                   <h3>{house.name}</h3>
                   <p className="muted text-sm">
                     Brgy. {house.barangay}, {house.city} ·{" "}
-                    {house.is_published ? "Published" : "Draft"}
+                    {house.admin_hidden ? "Naka-hide ng admin" : house.is_published ? "Published" : "Draft"}
                   </p>
                   <p className="mt-2 text-sm">{vacancyLabel(vacancy.beds)}</p>
                   <ul className="muted text-sm">
@@ -92,7 +92,7 @@ export default async function OwnerDashboard({
                     >
                       I-manage
                     </Link>
-                    {house.is_published && (
+                    {house.is_published && !house.admin_hidden && (
                       <Link
                         className="button button-outline"
                         href={`/listings/${house.slug}/`}

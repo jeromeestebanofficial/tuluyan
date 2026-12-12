@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import {
   BadgeCheck,
   BedDouble,
@@ -24,10 +27,10 @@ export function RoomPlaceholder({ theme }: { theme: Theme }) {
   );
 }
 
-export function VerifiedBadge() {
+export function VerifiedBadge({ demo = false }: { demo?: boolean }) {
   return (
-    <span className="pill verified" title="Admin visited in person">
-      <BadgeCheck size={15} aria-hidden="true" /> Verified
+    <span className="pill verified" title={demo ? "Fictional demo visit" : "Admin visited in person"}>
+      <BadgeCheck size={15} aria-hidden="true" /> {demo ? "Demo verified" : "Verified"}
     </span>
   );
 }
@@ -35,17 +38,23 @@ export function VerifiedBadge() {
 export function ListingPhoto({
   photo,
   theme,
+  eager = false,
 }: {
   photo?: { url: string; alt: string };
+  eager?: boolean;
   theme: Theme;
 }) {
-  return photo ? (
+  const [failed, setFailed] = useState<string>();
+  return photo && failed !== photo.url ? (
     <Image
       className="property-image"
       src={photo.url}
       alt={photo.alt}
       width={800}
       height={530}
+      loading={eager ? "eager" : "lazy"}
+      fetchPriority={eager ? "high" : undefined}
+      onError={() => setFailed(photo.url)}
       unoptimized
     />
   ) : (

@@ -38,6 +38,7 @@ export function OwnerForm({
     <form
       ref={formRef}
       action={dispatch}
+      aria-busy={pending}
       className={`owner-form ${className}`}
       onSubmit={(event) => {
         event.preventDefault();

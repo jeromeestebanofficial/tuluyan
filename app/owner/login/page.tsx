@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ownerClient } from "../../../src/lib/supabase-server";
-import { BackendMissing } from "../owner-parts";
 import { LoginForm } from "./login-form";
 
 export const dynamic = "force-dynamic";
@@ -15,18 +14,16 @@ export const metadata: Metadata = {
 export default async function OwnerLogin({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string; error?: string }>;
+  searchParams: Promise<{ mode?: string; error?: string; next?: string }>;
 }) {
   const client = await ownerClient();
-  if (!client) return <BackendMissing />;
-
-  const [
-    {
-      data: { user },
-    },
-    query,
-  ] = await Promise.all([client.auth.getUser(), searchParams]);
-  if (user) redirect("/owner/");
+  const query = await searchParams;
+  if (client) {
+    const { data: { user }, error } = await client.auth.getUser();
+    if (error && error.name !== "AuthSessionMissingError" && error.status !== 401 && error.status !== 403)
+      throw new Error("Could not check login session");
+    if (user) redirect(query.next === "admin" ? "/admin/" : "/owner/");
+  }
   const signup = query.mode === "signup";
   return (
     <div className="shell inner-page">
@@ -38,7 +35,11 @@ export default async function OwnerLogin({
             na ginamit sa pag-sign up.
           </p>
         )}
-        <LoginForm key={String(signup)} signup={signup} />
+        {!client && <p className="demo-banner mt-3">
+          Demo lang. Gumamit ng fictional @example.test email at sample password.
+          Dito lang sa browser ang account at shared demo records.
+        </p>}
+        <LoginForm key={String(signup)} signup={signup} demo={!client} admin={query.next === "admin"} />
         <Link
           className="text-link mt-4"
           href={signup ? "/owner/login/" : "/owner/login/?mode=signup"}

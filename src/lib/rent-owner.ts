@@ -76,7 +76,7 @@ export async function loadRentals({
   return { houses, tenants, payments };
 }
 
-async function readPages<T>(
+export async function readPages<T>(
   query: (
     from: number,
     to: number,
@@ -86,7 +86,7 @@ async function readPages<T>(
   const size = 100;
   for (let from = 0; ; from += size) {
     const { data, error } = await query(from, from + size - 1);
-    if (error || !data) throw new Error("Could not load rental records");
+    if (error || !data) throw new Error("Could not load records");
     rows.push(...data);
     if (data.length < size) return rows;
   }

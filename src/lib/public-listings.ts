@@ -1,5 +1,3 @@
-import { cookies } from "next/headers";
-import { demoVacancyCookie } from "../../lib/demo-rentals";
 import { cache } from "react";
 import { genderLabels, type Listing } from "../../lib/listings";
 import { listings } from "../../lib/mock-data";
@@ -8,8 +6,8 @@ import { createSupabaseClient, PHOTO_BUCKET } from "./supabase";
 
 type Client = NonNullable<ReturnType<typeof createSupabaseClient>>;
 
-function publicQuery(client: Client) {
-  return client
+function publicQuery(client: Client, coverOnly = false) {
+  const query = client
     .from("houses")
     .select(
       `
@@ -19,7 +17,11 @@ function publicQuery(client: Client) {
     photos(url, storage_path, alt_text, sort_order)
   `,
     )
-    .eq("is_published", true);
+    .eq("is_published", true)
+    .eq("admin_hidden", false)
+    .order("sort_order", { referencedTable: "photos" })
+    .order("id", { referencedTable: "photos" });
+  return coverOnly ? query.limit(1, { referencedTable: "photos" }) : query;
 }
 
 type PublicHouse = NonNullable<
@@ -29,14 +31,9 @@ type PublicHouse = NonNullable<
 async function toListings(
   client: Client,
   houses: PublicHouse[],
-  coverOnly: boolean,
 ): Promise<Listing[]> {
-  const photoSets = houses.map((house) => {
-    const photos = house.photos.sort((a, b) => a.sort_order - b.sort_order);
-    return coverOnly ? photos.slice(0, 1) : photos;
-  });
-  const paths = photoSets.flatMap((photos) =>
-    photos.flatMap((photo) => photo.storage_path ?? []),
+  const paths = houses.flatMap((house) =>
+    house.photos.flatMap((photo) => photo.storage_path ?? []),
   );
   const signed = new Map<string, string>();
   for (let offset = 0; offset < paths.length; offset += 100) {
@@ -48,7 +45,7 @@ async function toListings(
     }
   }
 
-  return houses.map((house, index) => ({
+  return houses.map((house) => ({
     id: house.id,
     slug: house.slug,
     name: house.name,
@@ -65,7 +62,7 @@ async function toListings(
     rules: house.house_rules,
     messenger: house.messenger_handle,
     phone: house.public_phone,
-    photos: photoSets[index].flatMap((photo) => {
+    photos: house.photos.flatMap((photo) => {
       const url = photo.storage_path
         ? signed.get(photo.storage_path)
         : photo.url;
@@ -80,63 +77,29 @@ export function listingTimestamp() {
   return Date.now();
 }
 
-async function getDemoListings() {
-  const raw = (await cookies()).get(demoVacancyCookie)?.value;
-  if (!raw) return listings;
-  try {
-    const entries: unknown = JSON.parse(decodeURIComponent(raw));
-    if (!Array.isArray(entries)) return listings;
-    return listings.map((listing) => {
-      const entry = entries.find((item) => item?.slug === listing.slug);
-      if (
-        !entry ||
-        !Number.isInteger(entry.count) ||
-        entry.count < 0 ||
-        entry.count > listing.beds + 2 ||
-        typeof entry.confirmed !== "string" ||
-        !Number.isFinite(Date.parse(entry.confirmed))
-      )
-        return listing;
-      return {
-        ...listing,
-        beds: entry.count,
-        confirmed: entry.confirmed,
-        rooms: [
-          { label: "Room A", beds: entry.count, confirmed: entry.confirmed },
-        ],
-      };
-    });
-  } catch {
-    return listings;
-  }
-}
-
 export async function getPublicListings() {
   const client = createSupabaseClient();
-  if (!client) return getDemoListings();
+  if (!client) return listings;
   const results: Listing[] = [];
   const pageSize = 100;
 
   for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await publicQuery(client)
+    const { data, error } = await publicQuery(client, true)
       .order("id")
       .range(offset, offset + pageSize - 1);
     if (error) throw new Error(`Could not load listings: ${error.code}`);
-    results.push(...(await toListings(client, data, true)));
+    results.push(...(await toListings(client, data)));
     if (data.length < pageSize) return results;
   }
 }
 
 export const getPublicListing = cache(async (slug: string) => {
   const client = createSupabaseClient();
-  if (!client)
-    return (
-      (await getDemoListings()).find((listing) => listing.slug === slug) ?? null
-    );
+  if (!client) return listings.find((listing) => listing.slug === slug) ?? null;
 
   const { data, error } = await publicQuery(client)
     .eq("slug", slug)
     .maybeSingle();
   if (error) throw new Error(`Could not load listing: ${error.code}`);
-  return data ? (await toListings(client, [data], false))[0] : null;
+  return data ? (await toListings(client, [data]))[0] : null;
 });

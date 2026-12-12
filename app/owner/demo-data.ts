@@ -1,51 +1,284 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo } from "react";
 import type { FormState } from "../../components/owner-form";
-import { demoRentals, demoVacancyCookie } from "../../lib/demo-rentals";
+import { demoOwner, demoRentals, type DemoData } from "../../lib/demo-rentals";
+import { demoStore, readDemoJson } from "../../lib/demo-store";
+import { bedInput, houseInput, roomInput } from "../../lib/house-input";
+import { planInput } from "../../lib/admin-input";
+import { demoRole } from "./demo-auth";
 import { billable, manilaDate, validDate } from "../../lib/rent";
 import { field, paymentInput, tenantInput } from "../../lib/rent-input";
-import { countAvailable, vacancyCandidate } from "../../lib/vacancy";
+import { vacancyCandidate } from "../../lib/vacancy";
 
-const key = "tuluyan-demo-rentals-v1";
-const event = "tuluyan-demo-rentals-updated";
-const snapshot = () => localStorage.getItem(key);
-const serverSnapshot = () => null;
-function subscribe(onChange: () => void) {
-  window.addEventListener(event, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(event, onChange);
-    window.removeEventListener("storage", onChange);
+const store = demoStore("tuluyan-demo-directory-v2");
+const legacy = demoStore("tuluyan-demo-rentals-v1");
+
+function parse(
+  raw: string | null,
+  today: string,
+  oldRaw: string | null,
+): DemoData {
+  const initial = demoRentals(today);
+  if (raw) return readDemoJson(raw, initial);
+  const old = readDemoJson<DemoData | null>(oldRaw, null);
+  if (!old) return initial;
+  return {
+    ...initial,
+    tenants: old.tenants,
+    payments: old.payments,
+    houses: initial.houses.map((house, index) => ({
+      ...house,
+      rooms: house.rooms.map((room, roomIndex) => {
+        const previous = old.houses[index]?.rooms[roomIndex];
+        return previous
+          ? {
+              ...room,
+              is_open: previous.is_open,
+              vacancy_confirmed_at: previous.vacancy_confirmed_at,
+              beds: room.beds.map((bed, bedIndex) => ({
+                ...bed,
+                is_available:
+                  previous.beds[bedIndex]?.is_available ?? bed.is_available,
+              })),
+            }
+          : room;
+      }),
+    })),
   };
 }
 
-function parse(raw: string | null, today: string) {
-  return raw
-    ? (JSON.parse(raw) as ReturnType<typeof demoRentals>)
-    : demoRentals(today);
-}
-
 export function useDemoRentals(today: string) {
-  const raw = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
-  return useMemo(() => parse(raw, today), [raw, today]);
+  const raw = store.useValue();
+  const old = legacy.useValue();
+  return useMemo(() => parse(raw, today, old), [raw, today, old]);
 }
 
-function save(data: ReturnType<typeof demoRentals>): FormState {
+function current() {
+  return parse(store.read(), manilaDate(), legacy.read());
+}
+
+function save(data: DemoData): FormState {
   try {
-    localStorage.setItem(key, JSON.stringify(data));
-    // Share only public vacancy counts with this browser's demo listings.
-    const vacancy = data.houses.map(({ slug, rooms: [room] }) => ({
-      slug,
-      count: countAvailable(room.beds, room.is_open),
-      confirmed: room.vacancy_confirmed_at,
-    }));
-    document.cookie = `${demoVacancyCookie}=${encodeURIComponent(JSON.stringify(vacancy))}; Path=/; SameSite=Lax; Max-Age=31536000`;
-    window.dispatchEvent(new Event(event));
+    store.write(JSON.stringify(data));
     return { notice: "Na-save sa demo browser." };
   } catch {
-    return { error: "Hindi ma-save sa browser ang demo records." };
+    return {
+      error:
+        "Hindi ma-save sa browser ang demo records. Bawasan ang photos o i-check ang browser storage.",
+    };
   }
+}
+
+const missing = { error: "Hindi makita ang demo record." };
+
+export async function saveDemoHouse(
+  id: string | null,
+  admin: boolean,
+  _state: FormState,
+  form: FormData,
+): Promise<FormState> {
+  if (admin && demoRole() !== "admin")
+    return { error: "Kailangan ng demo admin role." };
+  const input = houseInput(form);
+  if (!input.fields) return { error: input.error };
+  const fields = input.fields;
+  const data = current();
+  const house = data.houses.find((item) => item.id === id);
+  if (id && !house) return missing;
+  if (data.houses.some((item) => item.id !== id && item.slug === fields.slug))
+    return { error: "May kaparehong listing URL na." };
+  if (house) {
+    if (
+      house.name !== fields.name ||
+      house.city !== fields.city ||
+      house.barangay !== fields.barangay ||
+      house.landmark !== fields.landmark
+    )
+      house.admin_visited_at = null;
+    Object.assign(house, fields);
+    if (!admin) house.is_published = form.has("is_published");
+  } else {
+    data.houses.push({
+      ...fields,
+      id: crypto.randomUUID(),
+      owner_id: demoOwner.id,
+      created_at: new Date().toISOString(),
+      rooms: [],
+      photos: [],
+      is_published: form.has("is_published"),
+      vacancy_confirmed_on: null,
+      admin_visited_at: null,
+      admin_hidden: false,
+    });
+  }
+  return save(data);
+}
+
+export async function saveDemoRoom(
+  houseId: string,
+  roomId: string | null,
+  _state: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const data = current();
+  const house = data.houses.find((item) => item.id === houseId);
+  if (!house) return missing;
+  const room = house.rooms.find((item) => item.id === roomId);
+  if (roomId && !room) return missing;
+  const fields = roomInput(form);
+  if (!fields)
+    return { error: "Maglagay ng room name (hanggang 100 character)." };
+  if (
+    house.rooms.some(
+      (item) => item.id !== roomId && item.label === fields.label,
+    )
+  )
+    return { error: "May kaparehong pangalan ng room." };
+  if (room) Object.assign(room, fields);
+  else
+    house.rooms.push({
+      ...fields,
+      id: crypto.randomUUID(),
+      owner_id: house.owner_id,
+      house_id: houseId,
+      created_at: new Date().toISOString(),
+      is_open: true,
+      vacancy_confirmed_at: null,
+      beds: [],
+    });
+  return save(data);
+}
+
+export async function saveDemoBed(
+  houseId: string,
+  roomId: string,
+  id: string | null,
+  _state: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const data = current();
+  const house = data.houses.find((item) => item.id === houseId);
+  const room = house?.rooms.find((item) => item.id === roomId);
+  if (!house || !room) return missing;
+  const bed = room.beds.find((item) => item.id === id);
+  if (id && !bed) return missing;
+  const fields = bedInput(form);
+  if (!fields)
+    return { error: "Maglagay ng bed name at valid na monthly rent." };
+  if (room.beds.some((item) => item.id !== id && item.label === fields.label))
+    return { error: "May kaparehong pangalan ng bed." };
+  if (
+    fields.is_available &&
+    data.tenants.some((tenant) => tenant.bed_id === id && !tenant.move_out_on)
+  )
+    return { error: "May naka-assign na tenant sa bed na ito." };
+  if (
+    !bed ||
+    bed.is_available !== fields.is_available ||
+    bed.is_published !== fields.is_published
+  )
+    room.vacancy_confirmed_at = new Date().toISOString();
+  if (bed) Object.assign(bed, fields);
+  else
+    room.beds.push({
+      ...fields,
+      id: crypto.randomUUID(),
+      room_id: roomId,
+      owner_id: house.owner_id,
+      created_at: new Date().toISOString(),
+    });
+  return save(data);
+}
+
+export async function deleteDemoRecord(
+  resource: "houses" | "rooms" | "beds" | "photos",
+  houseId: string,
+  id: string,
+  roomId: string | null,
+) {
+  const data = current();
+  const house = data.houses.find((item) => item.id === houseId);
+  if (!house) return missing;
+  const room = house.rooms.find((item) => item.id === (roomId ?? id));
+  const bedIds =
+    resource === "houses"
+      ? house.rooms.flatMap((item) => item.beds.map((bed) => bed.id))
+      : resource === "rooms"
+        ? room?.beds.map((bed) => bed.id)
+        : resource === "beds"
+          ? [id]
+          : [];
+  if (bedIds && data.tenants.some((tenant) => bedIds.includes(tenant.bed_id)))
+    return {
+      error:
+        "May nakakabit pang tenant record kaya hindi ito puwedeng burahin.",
+    };
+  if (resource === "houses")
+    data.houses = data.houses.filter((item) => item.id !== id);
+  if (resource === "rooms")
+    house.rooms = house.rooms.filter((item) => item.id !== id);
+  if (resource === "photos")
+    house.photos = house.photos.filter((item) => item.id !== id);
+  if (resource === "beds" && room) {
+    room.beds = room.beds.filter((item) => item.id !== id);
+    room.vacancy_confirmed_at = new Date().toISOString();
+  }
+  const result = save(data);
+  return result.error ? result : { notice: "Nabura na." };
+}
+
+export function saveDemoPhoto(
+  houseId: string,
+  url: string,
+  alt: string,
+  published: boolean,
+) {
+  const data = current();
+  const house = data.houses.find((item) => item.id === houseId);
+  if (!house) return missing;
+  house.photos.push({
+    id: crypto.randomUUID(),
+    owner_id: house.owner_id,
+    house_id: houseId,
+    url,
+    storage_path: null,
+    alt_text: alt,
+    sort_order: house.photos.length,
+    is_published: published,
+    created_at: new Date().toISOString(),
+  });
+  return save(data);
+}
+
+export async function moderateDemoHouse(
+  id: string,
+  operation: "verify" | "hide" | "publish",
+): Promise<FormState> {
+  if (demoRole() !== "admin") return { error: "Kailangan ng demo admin role." };
+  const data = current();
+  const house = data.houses.find((item) => item.id === id);
+  if (!house) return missing;
+  if (operation === "verify") house.admin_visited_at = new Date().toISOString();
+  else {
+    house.admin_hidden = operation === "hide";
+    house.is_published = operation === "publish";
+  }
+  return save(data);
+}
+
+export async function saveDemoPlan(
+  ownerId: string,
+  _state: FormState,
+  form: FormData,
+): Promise<FormState> {
+  if (demoRole() !== "admin") return { error: "Kailangan ng demo admin role." };
+  const plan = planInput(ownerId, form);
+  if (!plan || ownerId !== demoOwner.id)
+    return { error: "Pakisuri ang plan, mga petsa at payment method." };
+  const data = current();
+  data.plans = [plan];
+  return save(data);
 }
 
 export async function updateDemoVacancy(
@@ -53,12 +286,14 @@ export async function updateDemoVacancy(
   _state: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const data = parse(snapshot(), manilaDate());
+  const data = current();
   const room = data.houses
     .flatMap((house) => house.rooms)
     .find((item) => item.id === roomId);
   if (!room) return { error: "Hindi makita ang demo room." };
   const command = field(form, "vacancy");
+  if (!["open", "close", "plus", "minus", "confirm"].includes(command))
+    return { error: "Pumili ng vacancy action." };
   if (command === "open" || command === "close") {
     room.is_open = command === "open";
   } else if (command === "plus" || command === "minus") {
@@ -83,7 +318,7 @@ export async function updateDemoRental(
   form: FormData,
 ): Promise<FormState> {
   const today = manilaDate();
-  const data = parse(snapshot(), today);
+  const data = current();
   const tenant = data.tenants.find((item) => item.id === id);
   const rooms = data.houses.flatMap((house) => house.rooms);
   if (id && !tenant) return { error: "Hindi makita ang demo tenant." };
