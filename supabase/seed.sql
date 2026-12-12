@@ -60,6 +60,12 @@ from (values
 join public.rooms as room on room.id = demo.room_id
 cross join lateral generate_series(1, demo.capacity) as bed_number;
 
+-- Keep the fixture as-of dates after inserting beds.
+update public.rooms as room
+set vacancy_confirmed_at = house.vacancy_confirmed_on::timestamp at time zone 'Asia/Manila'
+from public.houses as house
+where room.house_id = house.id;
+
 insert into public.tenants (id, owner_id, bed_id, display_name, move_in_on)
 select demo.id, bed.owner_id, bed.id, demo.display_name, '2026-11-01'
 from (values
