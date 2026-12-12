@@ -1,4 +1,7 @@
-import { BedDouble, House, MapPin, Sparkles } from "lucide-react";
+import type { Metadata } from "next";
+import { BedDouble, House, MapPin, ShieldAlert, Sparkles } from "lucide-react";
+import { DemoListingSearch } from "../components/demo-listings";
+import { manilaDate } from "../lib/rent";
 import { ListingSearch } from "../components/listing-search";
 
 import {
@@ -7,10 +10,36 @@ import {
 } from "../src/lib/public-listings";
 import { supabaseConfig } from "../src/lib/supabase";
 
+const description =
+  "Find boarding houses and bedspaces near your school in Cabanatuan, Nueva Ecija.";
+export const metadata: Metadata = {
+  description,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: "Tuluyan",
+    locale: "en_PH",
+    url: "/",
+    title: "Tuluyan | Bedspaces in Cabanatuan",
+    description,
+    images: [
+      {
+        url: "/social/",
+        width: 1200,
+        height: 630,
+        alt: "Tuluyan | Bedspaces in Cabanatuan",
+      },
+    ],
+  },
+  twitter: { card: "summary_large_image", images: ["/social/"] },
+};
+
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const listings = await getPublicListings();
+  const demo = !supabaseConfig();
+  const now = listingTimestamp();
+  const listings = demo ? [] : await getPublicListings();
   return (
     <div className="shell home">
       <section className="hero" aria-labelledby="home-title">
@@ -35,12 +64,26 @@ export default async function Home() {
           <div className="hero-orbit" />
         </div>
       </section>
-      {!supabaseConfig() && (
+      {demo && (
         <p className="demo-banner">
           Demo lang · Fictional ang mga listing na ito.
         </p>
       )}
-      <ListingSearch listings={listings} now={listingTimestamp()} />
+      <section className="safety-note mt-4" aria-labelledby="browse-safety">
+        <ShieldAlert size={22} className="shrink-0" aria-hidden="true" />
+        <div>
+          <h2 id="browse-safety">Ingat sa scam</h2>
+          <p>
+            Bisitahin muna ang property at kilalanin ang owner o caretaker bago
+            magpadala ng pera.
+          </p>
+        </div>
+      </section>
+      {demo ? (
+        <DemoListingSearch now={now} today={manilaDate()} />
+      ) : (
+        <ListingSearch listings={listings} now={now} />
+      )}
     </div>
   );
 }

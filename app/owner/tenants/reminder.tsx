@@ -25,7 +25,9 @@ export function Reminder({
     /^[a-z\d.]{1,100}$/i.test(tenant.messenger_handle)
       ? tenant.messenger_handle
       : null;
-  const body = encodeURIComponent(draft);
+  const smsPhone = demo ? "+12025550101" : phone;
+  const smsDraft = smsPhone ? `sms:${smsPhone}?body=${encodeURIComponent(draft)}` : null;
+  const messengerUrl = demo ? "https://m.me/tuluyan.demo.example" : messenger ? `https://m.me/${messenger}` : null;
 
   async function copy() {
     try {
@@ -57,40 +59,40 @@ export function Reminder({
               <button
                 type="button"
                 className="button button-outline"
-                onClick={() => setStatus("Demo SMS draft.")}
+                onClick={() => setStatus(`Demo SMS draft · ${smsDraft}`)}
               >
                 SMS demo
               </button>
               <button
                 type="button"
                 className="button button-outline"
-                onClick={() => setStatus("Demo Messenger draft.")}
+                onClick={() => setStatus(`Demo Messenger link · ${messengerUrl}`)}
               >
                 Messenger demo
               </button>
             </>
           ) : (
             <>
-              {phone && (
+              {smsDraft && (
                 <a
                   className="button button-outline"
-                  href={`sms:${phone}?body=${body}`}
+                  href={smsDraft}
                   onClick={(event) => {
                     if (
                       /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                       (navigator.platform === "MacIntel" &&
                         navigator.maxTouchPoints > 1)
                     )
-                      event.currentTarget.href = `sms:${phone}&body=${body}`;
+                      event.currentTarget.href = smsDraft.replace("?body=", "&body=");
                   }}
                 >
                   Open SMS draft
                 </a>
               )}
-              {messenger && (
+              {messengerUrl && (
                 <a
                   className="button button-outline"
-                  href={`https://m.me/${messenger}`}
+                  href={messengerUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => void copy()}
@@ -108,7 +110,7 @@ export function Reminder({
           </p>
         )}
         {status && (
-          <p className="muted text-sm" role="status">
+          <p className="muted break-all text-sm" role="status">
             {status}
           </p>
         )}

@@ -28,12 +28,12 @@ export function Stats({
     {
       label: "Listing views",
       value: views,
-      detail: demo ? "Sample views" : "Lahat ng na-record na views",
+      detail: demo ? "Demo views in this browser" : "Lahat ng na-record na views",
     },
     {
       label: "Contact taps",
       value: contacts,
-      detail: demo ? "Sample taps" : "Messenger, call at SMS",
+      detail: demo ? "Demo taps in this browser" : "Messenger, call at SMS",
     },
     {
       label: "Occupancy rate",

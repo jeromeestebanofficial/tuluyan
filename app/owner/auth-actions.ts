@@ -49,7 +49,7 @@ export async function authenticate(
           "Hindi makapag-log in. Pakisuri ang email, password, at email confirmation.",
       };
   }
-  redirect("/owner/");
+  redirect(form.get("next") === "admin" ? "/admin/" : "/owner/");
 }
 
 export async function signOut() {

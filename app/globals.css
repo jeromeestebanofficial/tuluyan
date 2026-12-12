@@ -331,3 +331,66 @@ h1, .results h2 { font: 700 clamp(2rem, 5vw, 3.35rem)/1.08 var(--serif); letter-
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Form controls and standalone links share a 44px touch target. */
+.nav-link, .button, .back-link, .text-link {
+  min-width: 44px;
+}
+.button, .back-link {
+  white-space: normal;
+  text-align: center;
+}
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.filters .amenity-choice,
+.owner-form label.owner-check,
+.owner-page summary,
+.skip-link {
+  min-height: 44px;
+}
+.owner-page summary {
+  padding-block: 10px;
+}
+.skip-link {
+  display: flex;
+  align-items: center;
+}
+.filters :is(select, input[type="number"]),
+.owner-form :is(input:not([type="checkbox"]), select, textarea),
+.filters .amenity-choice,
+.button-outline {
+  border-color: #818c82;
+}
+.owner-form :is(input, select, textarea) {
+  font-size: 1rem;
+}
+.owner-form label.owner-check,
+.filters .amenity-choice {
+  cursor: pointer;
+}
+.legal-page {
+  max-width: 720px;
+  overflow-wrap: anywhere;
+}
+.legal-page > * + *,
+.legal-page section > * + * {
+  margin-top: 12px;
+}
+.legal-page section {
+  margin-top: 24px;
+}
+.legal-page h2 {
+  font: 700 1.45rem/1.15 var(--serif);
+}
+main:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (max-width: 360px) {
+  .site-header .nav-link svg {
+    display: none;
+  }
+}

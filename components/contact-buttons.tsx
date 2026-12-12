@@ -2,6 +2,7 @@
 
 import { MessageCircle, MessageSquare, Phone } from "lucide-react";
 import { useState } from "react";
+import { logDemoInquiry } from "../lib/demo-metrics";
 import type { Listing } from "../lib/listings";
 
 export function ContactButtons({
@@ -9,22 +10,22 @@ export function ContactButtons({
   messenger,
   phone,
 }: Pick<Listing, "id" | "messenger" | "phone">) {
-  const [selected, setSelected] = useState("");
+  const [status, setStatus] = useState("Demo contact buttons");
   const contacts = [
     {
-      channel: "messenger",
+      channel: "messenger" as const,
       name: "Messenger",
       icon: MessageCircle,
       href: messenger ? `https://m.me/${messenger}` : null,
     },
     {
-      channel: "call",
+      channel: "call" as const,
       name: "Call",
       icon: Phone,
       href: phone ? `tel:${phone}` : null,
     },
     {
-      channel: "sms",
+      channel: "sms" as const,
       name: "SMS",
       icon: MessageSquare,
       href: phone ? `sms:${phone}` : null,
@@ -67,7 +68,12 @@ export function ContactButtons({
               className={className}
               type="button"
               key={channel}
-              onClick={() => setSelected(name)}
+              onClick={() => {
+                const logged = logDemoInquiry(channel);
+                setStatus(logged
+                  ? `Demo ${name} tap recorded. Walang na-contact.`
+                  : `Demo ${name}. Hindi na-save ang tap sa browser.`);
+              }}
             >
               {content}
             </button>
@@ -76,9 +82,7 @@ export function ContactButtons({
       </div>
       {!id && (
         <p className="muted mt-3 text-sm" role="status">
-          {selected
-            ? `Demo lang ang ${selected}. Walang na-contact.`
-            : "Demo contact buttons"}
+          {status}
         </p>
       )}
     </>
